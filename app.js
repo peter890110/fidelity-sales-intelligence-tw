@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var auditDate = "2026/09/10";
+  var auditDate = "2026/11/13";
   var fidelitySource = "https://www.fidelity.com.tw/fund-and-service/fundui/funds/?grouping=%24fundRangeCode&intcmp=menu_ws_fund-and-service_sep_2022";
   var funds = [
     {id:"japan",name:"富達基金－日本價值基金",en:"Fidelity Japan Value Fund",share:"A2股日圓",asset:"股票型",theme:"日本價值",risk:"RR4",nav:"11,531.2000 日圓",navDate:"2026/09/03",y1:40.58,y3:91.92,perfDate:"2026/09/03",thesis:"公司治理改革、資本效率提升與價值重估構成長期選股脈絡。",role:"降低純科技成長曝險，補進日本企業改革紅利",source:"https://www.moneydj.com/funddj/yp/yp012001.djhtm?a=FTZA66",metrics:{asOf:"2026/09/03",y1:40.58,risk:18.48,distribution:0.02,distributionDate:"2026/07/31",expense:1.50,sharpe:0.55,distributionNote:"最新年化配息率（年配）",perfSource:"https://www.moneydj.com/funddj/yp/yp012001.djhtm?a=FTZA66",basicSource:"https://www.moneydj.com/funddj/yp/yp011001.djhtm?a=FTZA66",distributionSource:"https://www.moneydj.com/funddj/yp/wb05.djhtm?a=FTZA66"}},
@@ -95,15 +95,15 @@
   }
 
   var currentFundAudit = {
-    japan:{share:"A2股日圓",nav:"11,290.3000 日圓",navDate:"2026/09/09",y1:34.85,y3:86.32,perfDate:"2026/09/09",classBasis:"日圓｜原幣｜未標示避險",metrics:auditedMetrics("FTZA66",false,"2026/09/09","2026/09/08",34.85,86.32,11.82,0.02,"2026/08/03",1.50,0.71,"最近一次年化配息率 0.02%（除息日 2026/08/03）")},
-    bond:{share:"A股累計美元",nav:"14.8700 美元",navDate:"2026/09/09",y1:2.55,y3:22.29,perfDate:"2026/09/09",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZW6",false,"2026/09/09","2026/09/08",2.55,22.29,1.55,0,null,0.90,0.27,"A 累積美元；MoneyDJ 查無配息紀錄")},
-    momentum:{share:"A股累計美元",nav:"22.9000 美元",navDate:"2026/09/09",y1:22.99,y3:58.26,perfDate:"2026/09/09",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTH13",false,"2026/09/09","2026/09/08",22.99,58.26,10.44,0,null,1.25,0.57,"A 累積美元；MoneyDJ 查無配息紀錄")},
-    income:{share:"A股累計美元",nav:"15.8800 美元",navDate:"2026/09/09",y1:10.28,y3:28.90,perfDate:"2026/09/09",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZU6",false,"2026/09/09","2026/09/08",10.28,28.90,6.08,0,null,1.25,0.45,"A 累積美元；MoneyDJ 查無配息紀錄")},
-    sustainable:{share:"A股累計美元",nav:"15.1600 美元",navDate:"2026/09/09",y1:11.72,y3:56.14,perfDate:"2026/09/09",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZX7",false,"2026/09/09","2026/09/08",11.72,56.14,7.35,0,null,1.50,0.45,"A 累積美元；MoneyDJ 查無配息紀錄")},
-    tech:{share:"A股歐元",nav:"92.9500 歐元",navDate:"2026/09/09",y1:23.54,y3:73.51,perfDate:"2026/09/09",classBasis:"歐元｜A 級別｜未標示避險",metrics:auditedMetrics("FTZ62",false,"2026/09/09","2026/09/08",23.54,73.51,17.15,0,null,1.50,0.39,"A 歐元；MoneyDJ 查無配息紀錄")},
-    asia:{share:"A股累計美元",nav:"52.6600 美元",navDate:"2026/09/09",y1:56.73,y3:108.39,perfDate:"2026/09/09",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZF8",false,"2026/09/09","2026/09/08",56.73,108.39,21.58,0,null,1.50,0.65,"A 累積美元；MoneyDJ 查無配息紀錄")},
-    taiwan:{share:"A類型累積型（新臺幣）",nav:"238.2600 新臺幣",navDate:"2026/09/09",y1:140.04,y3:290.53,perfDate:"2026/09/09",classBasis:"新臺幣｜累積／不配息｜境內基金",metrics:auditedMetrics("ACFD02",true,"2026/09/09","2026/09/09",140.04,290.53,38.48,0,null,1.60,0.72,"A 類型累積；MoneyDJ 查無配息紀錄")},
-    em:{share:"A股美元",nav:"51.8900 美元",navDate:"2026/09/09",y1:46.29,y3:98.38,perfDate:"2026/09/09",classBasis:"美元｜A 級別｜未標示避險",metrics:auditedMetrics("FTZ02",false,"2026/09/09","2026/09/08",46.29,98.38,18.59,0.06,"2026/08/03",1.50,0.64,"最近一次年化配息率 0.06%（除息日 2026/08/03）")}
+    japan:{share:"A2股日圓",nav:"10,538.3000 日圓",navDate:"2026/11/12",y1:13.94,y3:76.69,perfDate:"2026/11/12",classBasis:"日圓｜原幣｜未標示避險",metrics:auditedMetrics("FTZA66",false,"2026/11/12","2026/11/11",13.94,76.69,18.20,0.02,"2026/08/03",1.50,0.24,"最近一次年化配息率 0.02%（除息日 2026/08/03）")},
+    bond:{share:"A股累計美元",nav:"14.7100 美元",navDate:"2026/11/12",y1:0.27,y3:20.67,perfDate:"2026/11/12",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZW6",false,"2026/11/12","2026/11/11",0.27,20.67,2.81,0,null,0.90,-0.07,"A 累積美元；MoneyDJ 查無配息紀錄")},
+    momentum:{share:"A股累計美元",nav:"22.1100 美元",navDate:"2026/11/12",y1:11.89,y3:56.25,perfDate:"2026/11/12",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTH13",false,"2026/11/12","2026/11/11",11.89,56.25,11.79,0,null,1.25,0.28,"A 累積美元；MoneyDJ 查無配息紀錄")},
+    income:{share:"A股累計美元",nav:"15.3500 美元",navDate:"2026/11/12",y1:3.44,y3:26.23,perfDate:"2026/11/12",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZU6",false,"2026/11/12","2026/11/11",3.44,26.23,7.98,0,null,1.25,0.11,"A 累積美元；MoneyDJ 查無配息紀錄")},
+    sustainable:{share:"A股累計美元",nav:"15.4400 美元",navDate:"2026/11/12",y1:12.54,y3:62.49,perfDate:"2026/11/12",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZX7",false,"2026/11/12","2026/11/11",12.54,62.49,9.74,0,null,1.50,0.34,"A 累積美元；MoneyDJ 查無配息紀錄")},
+    tech:{share:"A股歐元",nav:"98.4100 歐元",navDate:"2026/11/12",y1:21.57,y3:84.25,perfDate:"2026/11/12",classBasis:"歐元｜A 級別｜未標示避險",metrics:auditedMetrics("FTZ62",false,"2026/11/12","2026/11/11",21.57,84.25,16.58,0,null,1.50,0.35,"A 歐元；MoneyDJ 查無配息紀錄")},
+    asia:{share:"A股累計美元",nav:"45.5800 美元",navDate:"2026/11/12",y1:23.12,y3:84.31,perfDate:"2026/11/12",classBasis:"美元｜累積｜未標示避險",metrics:auditedMetrics("FTZF8",false,"2026/11/12","2026/11/11",23.12,84.31,27.46,0,null,1.50,0.27,"A 累積美元；MoneyDJ 查無配息紀錄")},
+    taiwan:{share:"A類型累積型（新臺幣）",nav:"198.1400 新臺幣",navDate:"2026/11/12",y1:71.52,y3:223.34,perfDate:"2026/11/12",classBasis:"新臺幣｜累積／不配息｜境內基金",metrics:auditedMetrics("ACFD02",true,"2026/11/12","2026/11/12",71.52,223.34,46.61,0,null,1.60,0.40,"A 類型累積；MoneyDJ 查無配息紀錄")},
+    em:{share:"A股美元",nav:"42.8700 美元",navDate:"2026/11/12",y1:12.35,y3:68.37,perfDate:"2026/11/12",classBasis:"美元｜A 級別｜未標示避險",metrics:auditedMetrics("FTZ02",false,"2026/11/12","2026/11/11",12.35,68.37,26.19,0.06,"2026/08/03",1.50,0.18,"最近一次年化配息率 0.06%（除息日 2026/08/03）")}
   };
 
   funds = funds.map(function (fund) {
