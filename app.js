@@ -1454,9 +1454,42 @@
 
   window.addEventListener("hashchange", syncCompareAnchors);
 
+  async function refreshLiveFunds() {
+    var banner = document.createElement('div');
+    banner.style.cssText = 'position:sticky;top:0;z-index:9999;padding:10px 4.5vw;background:#fff4cf;color:#433b25;font-size:14px';
+    banner.setAttribute('role','status');
+    banner.textContent = '正在查詢最新已公布淨值與報酬，其他欄位仍依各自資料日期';
+    document.body.prepend(banner);
+    try {
+      var response = await fetch('https://fidelity-fund-data-live.onrender.com/api/funds', {cache:'no-store',signal:AbortSignal.timeout(150000)});
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      var payload = await response.json(), ok = 0, failed = 0;
+      function update(target) {
+        var code = target.metrics && target.metrics.code, record = payload.records[code];
+        if (!record || record.status !== 'ok' || !record.asOf) { failed++; return; }
+        var m = target.metrics;
+        m.asOf = record.asOf; m.y1 = record.y1; m.y3 = record.y3;
+        m.perfSource = record.source; m.navSource = record.source;
+        target.y1 = record.y1; target.y3 = record.y3; target.perfDate = record.asOf;
+        if (typeof target.nav === 'string' && typeof record.nav === 'number') {
+          var unit = target.nav.replace(/^[\d,.\s-]+/, '').trim();
+          target.nav = record.nav.toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})+' '+unit;
+          target.navDate = record.asOf;
+        }
+        ok++;
+      }
+      funds.forEach(update);
+      Object.keys(peers).forEach(function(group){peers[group].forEach(update);});
+      render();
+      banner.textContent = '淨值／報酬已更新 '+ok+' 筆'+(failed?'，'+failed+' 筆更新失敗，保留原資料':'')+'｜查詢時間 '+new Date(payload.checkedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+'｜資料日見各基金，風險、配息、持股與配置依原標示日期';
+    } catch(e) {
+      banner.textContent = '最新資料查詢失敗，目前顯示歷史快照，請依各欄資料日期判斷，重新整理可重試';
+    }
+  }
   restoreStateFromUrl();
   if (state.page === "home") advanceFeaturedFund();
   render();
+  refreshLiveFunds();
   if (state.page === "compare" && window.location.hash) {
     window.requestAnimationFrame(function () {
       var target = document.getElementById(window.location.hash.slice(1));

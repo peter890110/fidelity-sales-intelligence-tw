@@ -1,0 +1,20 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+const app=await fs.readFile(new URL('./app.js',import.meta.url),'utf8');
+const codes=[...new Set([...app.matchAll(/auditedMetrics\("([A-Z0-9]+)"|verifiedPeer\("[^"]+","([A-Z0-9]+)"/g)].map(m=>m[1]||m[2]))];
+const cache=new Map();let flight;
+const clean=t=>t.replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').trim();
+const cells=t=>[...t.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>clean(m[1]));
+const num=t=>/^[-+]?\d[\d,]*(\.\d+)?$/.test(t)?Number(t.replaceAll(',','')):null;
+export function parse(html){
+ const rows=[...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(m=>cells(m[1]));
+ const nav=rows.find(r=>/^\d{4}\/\d{2}\/\d{2}$/.test(r[0])&&num(r[1])>0);
+ const row=rows.find(r=>r[0]==='單筆申購(原幣)');
+ const header=rows.find(r=>r.includes('一年')&&r.includes('三年')&&r.length===(row||[]).length);
+ if(!nav||!row||!header)throw Error('Source layout changed or missing data');
+ return {asOf:nav[0],nav:num(nav[1]),y1:num(row[header.indexOf('一年')]),y3:num(row[header.indexOf('三年')])};
+}
+async function fetchFund(code){const url=`https://www.moneydj.com/funddj/yp/${code.startsWith('AC')?'yp012000':'yp012001'}.djhtm?a=${code}`;const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);const data=parse(new TextDecoder('big5').decode(await r.arrayBuffer()));return {...data,source:url,checkedAt:new Date().toISOString()};}
+async function refresh(){if(flight)return flight;flight=(async()=>{let queue=[...codes];await Promise.all(Array.from({length:3},async()=>{while(queue.length){const code=queue.shift();try{const data=await fetchFund(code);const old=cache.get(code);if(old&&data.asOf<old.asOf)throw Error('Source date regressed');cache.set(code,{...data,status:'ok'});}catch(e){cache.set(code,{...cache.get(code),status:'error',error:e.message});}}}));})().finally(()=>flight=null);return flight;}
+http.createServer(async(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://fidelity-sales-intelligence-tw.onrender.com');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');if(req.url==='/health'){res.end(JSON.stringify({ok:true,count:codes.length}));return;}if(req.url!=='/api/funds'){res.writeHead(404).end('{}');return;}try{const old=[...cache.values()].some(x=>!x.checkedAt||Date.now()-Date.parse(x.checkedAt)>3600000);if(!cache.size||old)await refresh();res.end(JSON.stringify({checkedAt:new Date().toISOString(),records:Object.fromEntries(cache),expected:codes.length}));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}}).listen(process.env.PORT||3000);
+setInterval(()=>refresh().catch(console.error),3600000).unref();
