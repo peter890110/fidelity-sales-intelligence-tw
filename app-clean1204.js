@@ -184,9 +184,13 @@
       target.metrics.asOf = record.asOf;
       target.metrics.riskDate = record.asOf;
       target.metrics.y1 = record.y1;
+      target.metrics.y6m = record.y6m;
+      target.metrics.y2 = record.y2;
       target.metrics.y3 = record.y3;
       target.metrics.risk = record.risk;
       target.metrics.sharpe = record.sharpe;
+      target.metrics.inception = record.inception;
+      target.metrics.riskDate = record.riskDate || record.asOf;
       target.metrics.perfSource = record.source;
       target.metrics.riskSource = record.source;
       target.metrics.navSource = record.source;
@@ -300,7 +304,7 @@
     var requestedFund = params.get("fund");
     var requestedPeer = params.get("peer");
     var validFund = funds.some(function (fund) { return fund.id === requestedFund; });
-    if (["home", "compare", "script", "library"].indexOf(params.get("page")) >= 0) state.page = params.get("page");
+    if (["home", "compare", "script", "library", "onepager"].indexOf(params.get("page")) >= 0) state.page = params.get("page");
     if (validFund) state.fundId = requestedFund;
     if (requestedPeer && (peers[state.fundId] || []).some(function (peer) { return peer.name === requestedPeer; })) {
       state.peerName = requestedPeer;
@@ -1304,10 +1308,56 @@
       '<label class="search">搜尋<input id="librarySearch" value="' + escapeHtml(state.query) + '" placeholder="基金、類型或策略…"></label><div class="table"><table><thead><tr><th>基金／級別</th><th>類型</th><th>風險</th><th>近一年累計</th><th>近三年累計</th><th>最新淨值</th><th>來源</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="footnote">境外基金資料來源：富達台灣基金總覽；台灣成長基金最新淨值來源：MoneyDJ。績效統一採 MoneyDJ「單筆申購（原幣）」列之累積報酬；資料日依各級別最新頁面顯示，過去績效不代表未來。</p></div>';
   }
 
+  function onePagerValue(value, suffix) {
+    return typeof value === "number" && isFinite(value) ? (value > 0 && suffix === "%" ? "+" : "") + value.toFixed(2) + (suffix || "") : "—";
+  }
+
+  function onePagerHoldings(target) {
+    var code = target && target.metrics && target.metrics.code;
+    var data = code && window.FUND_HOLDINGS_DATA ? window.FUND_HOLDINGS_DATA[code] : null;
+    if (!data || !data.holdings || !data.holdings.length) return '<span class="opMuted">公開頁未取得</span>';
+    return '<ol class="opHoldings">' + data.holdings.slice(0, 3).map(function (item) {
+      return '<li><span>' + escapeHtml(item.name) + '</span><b>' + Number(item.value).toFixed(2) + '%</b></li>';
+    }).join("") + '</ol><small>資料日 ' + escapeHtml(data.holdingsDate || "未標示") + '</small>';
+  }
+
+  function onePagerAllocation(target) {
+    var code = target && target.metrics && target.metrics.code;
+    var data = code && window.FUND_ALLOCATION_DATA ? window.FUND_ALLOCATION_DATA[code] : null;
+    var items = data && data.sectors && data.sectors.length ? data.sectors.slice(0, 3) : [];
+    if (!items.length) return '<span class="opMuted">公開頁未取得</span>';
+    return items.map(function (item) { return escapeHtml(item.name) + ' ' + Number(item.value).toFixed(1) + '%'; }).join('<br>') + '<small>資料日 ' + escapeHtml(data.sectorDate || data.date || "未標示") + '</small>';
+  }
+
+  function renderOnePager() {
+    var fund = currentFund();
+    var entries = [{name:fund.name,classBasis:fund.classBasis || fund.share,note:fund.thesis,metrics:fund.metrics,source:fund.source,isFidelity:true}].concat(currentPeers());
+    var fundOptions = funds.map(function (item) { return '<option value="' + item.id + '" ' + (item.id === state.fundId ? "selected" : "") + '>' + escapeHtml(cleanName(item.name)) + '</option>'; }).join("");
+    function cell(target, renderer) { return '<td class="' + (target.isFidelity ? "opFidelity" : "") + '">' + renderer(target) + '</td>'; }
+    function row(label, renderer) { return '<tr><th scope="row">' + label + '</th>' + entries.map(function (target) { return cell(target, renderer); }).join("") + '</tr>'; }
+    var header = '<tr><th><span>COMPARISON</span><b>比較口徑</b></th>' + entries.map(function (target) {
+      return '<th class="' + (target.isFidelity ? "opFidelity" : "") + '"><small>' + (target.isFidelity ? "FIDELITY" : escapeHtml(target.type || "同類競品")) + '</small><b>' + escapeHtml(cleanName(target.name)) + '</b><em>' + escapeHtml(target.classBasis || "級別依來源頁") + '</em></th>';
+    }).join("") + '</tr>';
+    var rows = '' +
+      row('核心配置', function (target) { return onePagerAllocation(target); }) +
+      row('成立日期', function (target) { return '<b>' + escapeHtml(target.metrics.inception || "—") + '</b>'; }) +
+      row('累積報酬率', function (target) { return '<div class="opMetrics"><span>6M <b>' + onePagerValue(target.metrics.y6m, "%") + '</b></span><span>1Y <b>' + onePagerValue(target.metrics.y1, "%") + '</b></span><span>2Y <b>' + onePagerValue(target.metrics.y2, "%") + '</b></span></div><small>原幣單筆申購｜' + escapeHtml(target.metrics.asOf || "待更新") + '</small>'; }) +
+      row('一年風險', function (target) { return '<div class="opMetrics"><span>年化波動 <b>' + onePagerValue(target.metrics.risk, "%") + '</b></span><span>Sharpe <b>' + onePagerValue(target.metrics.sharpe, "") + '</b></span></div><small>' + escapeHtml(target.metrics.riskDate || target.metrics.asOf || "待更新") + '</small>'; }) +
+      row('前三大持股', onePagerHoldings) +
+      row('策略特色', function (target) { return '<p>' + escapeHtml(target.note || fund.role) + '</p>'; }) +
+      row('資料來源', function (target) { return '<a class="opSource" href="' + escapeHtml(target.metrics.perfSource || target.source) + '" target="_blank" rel="noopener noreferrer">直接核對此級別 ↗</a>'; });
+    return '<div class="page onePagerPage">' + title("ONE-PAGE COMPETITIVE REVIEW", "一頁式分析", "把同級別基金的配置、成立日、績效、風險與持股收在同一張可核對的比較表。") +
+      '<section class="opToolbar"><label>選擇富達基金<select id="onePagerFund">' + fundOptions + '</select></label><div><span class="liveDot"></span><b>即時資料已連線</b><small>MoneyDJ 最新公開資料日 ' + escapeHtml(fund.metrics.asOf || auditDate) + '</small></div><button id="printOnePager">列印／存成 PDF</button></section>' +
+      '<section class="opIntro"><small>COMPETITOR LANDSCAPE</small><h2>' + escapeHtml(cleanName(fund.name)) + '競品分析</h2><p>' + escapeHtml(fund.role) + '，競品僅選擇公開級別中幣別、累積／配息型態與策略範圍可比較者。</p></section>' +
+      '<div class="opTableWrap" tabindex="0" aria-label="可水平捲動的基金競品比較表"><table class="opTable"><thead>' + header + '</thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="opFootnote">資料依各基金公開頁面最新可得日期顯示，MoneyDJ 即時服務每小時重新擷取績效、淨值、風險與成立日期，若來源頁無資料則保留破折號而不推估。</p></div>';
+  }
+
   function view() {
     if (state.page === "compare") return renderCompare();
     if (state.page === "script") return renderScript();
     if (state.page === "library") return renderLibrary();
+    if (state.page === "onepager") return renderOnePager();
     return renderHome();
   }
 
@@ -1316,7 +1366,8 @@
       ["home", "今日焦點"],
       ["compare", "競品決策室"],
       ["script", "話術實驗室"],
-      ["library", "基金資料庫"]
+      ["library", "基金資料庫"],
+      ["onepager", "一頁式分析"]
     ].map(function (item, i) {
       return '<button data-page="' + item[0] + '" class="' + (state.page === item[0] ? "active" : "") + '"><em>0' + (i + 1) + '</em>' + item[1] + '</button>';
     }).join("");
@@ -1434,6 +1485,14 @@
         next.setSelectionRange(next.value.length, next.value.length);
       }
     });
+    var onePagerFund = document.getElementById("onePagerFund");
+    if (onePagerFund) onePagerFund.addEventListener("change", function () {
+      state.fundId = onePagerFund.value;
+      state.peerName = "";
+      render();
+    });
+    var printOnePager = document.getElementById("printOnePager");
+    if (printOnePager) printOnePager.addEventListener("click", function () { window.print(); });
   }
 
   function copyText(text) {
@@ -1463,7 +1522,11 @@
         var code = target.metrics && target.metrics.code, record = payload.records[code];
         if (!record || record.status !== 'ok' || !record.asOf) { failed++; return; }
         var m = target.metrics;
-        m.asOf = record.asOf; m.y1 = record.y1; m.y3 = record.y3;
+        m.asOf = record.asOf; m.y6m = record.y6m; m.y1 = record.y1; m.y2 = record.y2; m.y3 = record.y3;
+        if (typeof record.risk === 'number') m.risk = record.risk;
+        if (typeof record.sharpe === 'number') m.sharpe = record.sharpe;
+        if (record.riskDate) m.riskDate = record.riskDate;
+        if (record.inception) m.inception = record.inception;
         m.perfSource = record.source; m.navSource = record.source;
         target.y1 = record.y1; target.y3 = record.y3; target.perfDate = record.asOf;
         if (typeof target.nav === 'string' && typeof record.nav === 'number') {
