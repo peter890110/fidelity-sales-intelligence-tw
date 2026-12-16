@@ -1,8 +1,19 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
-const app=await fs.readFile(new URL('./app.js',import.meta.url),'utf8');
+import {fetchPortfolio} from './portfolio-source.mjs';
+import {fetchClassCatalog} from './share-classes.mjs';
+const app=await fs.readFile(new URL('./app-clean1204.js',import.meta.url),'utf8');
 const codes=[...new Set([...app.matchAll(/auditedMetrics\("([A-Z0-9]+)"|verifiedPeer\("[^"]+","([A-Z0-9]+)"/g)].map(m=>m[1]||m[2]))];
 const cache=new Map();let flight;
+const portfolios=new Map();let portfolioFlight;
+let classCatalog;
+async function refreshPortfolios(){
+ if(portfolioFlight)return portfolioFlight;
+ portfolioFlight=(async()=>{const queue=[...codes];await Promise.all(Array.from({length:3},async()=>{
+  while(queue.length){const code=queue.shift();try{const record=await fetchPortfolio(code);portfolios.set(code,{...record,status:'ok'});}catch(e){portfolios.set(code,{...portfolios.get(code),status:'error',error:e.message});}}
+ }));})().finally(()=>portfolioFlight=null);
+ return portfolioFlight;
+}
 const clean=t=>t.replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').trim();
 const cells=t=>[...t.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>clean(m[1]));
 const num=t=>/^[-+]?\d[\d,]*(\.\d+)?$/.test(t)?Number(t.replaceAll(',','')):null;
@@ -16,9 +27,17 @@ export function parse(html){
 }
 function rows(html){return [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(m=>cells(m[1]));}
 function parseRisk(html){const rs=rows(html);const header=rs.find(r=>r.includes('一年')&&r.includes('三年'));const risk=rs.find(r=>r[0]==='標準差');const sharpe=rs.find(r=>r[0]==='Sharpe');if(!header||!risk||!sharpe)return {};return {risk:num(risk[header.indexOf('一年')]),sharpe:num(sharpe[header.indexOf('一年')]),riskDate:(header[0].match(/\d{2}\/\d{2}/)||[])[0]||null};}
-function parseBasic(html){const row=rows(html).find(r=>r[0]==='成立日期');return {inception:row&&/^\d{4}\/\d{2}\/\d{2}$/.test(row[1])?row[1]:null};}
+function parseBasic(html){const rs=rows(html);const row=rs.find(r=>r[0]==='成立日期');const expenseRow=rs.find(r=>r[0]==='最高經理費(%)');return {inception:row&&/^\d{4}\/\d{2}\/\d{2}$/.test(row[1])?row[1]:null,expense:expenseRow?num(expenseRow[1]):null};}
 async function get(url){const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);return new TextDecoder('big5').decode(await r.arrayBuffer());}
-async function fetchFund(code){const domestic=code.startsWith('AC');const base='https://www.moneydj.com/funddj/yp/';const url=`${base}${domestic?'yp012000':'yp012001'}.djhtm?a=${code}`;const [performance,risk,basic]=await Promise.all([get(url),get(`${base}wb07.djhtm?a=${code}`),get(`${base}${domestic?'yp011000':'yp011001'}.djhtm?a=${code}`)]);const data=parse(performance);return {...data,...parseRisk(risk),...parseBasic(basic),riskDate:data.asOf,source:url,checkedAt:new Date().toISOString()};}
+async function fetchFund(code){const domestic=code.startsWith('AC');const base='https://www.moneydj.com/funddj/yp/';const url=`${base}${domestic?'yp012000':'yp012001'}.djhtm?a=${code}`;const [performance,risk,basic]=await Promise.all([get(url),get(`${base}wb07.djhtm?a=${code}`),get(`${base}${domestic?'yp011000':'yp011001'}.djhtm?a=${code}`)]);const data=parse(performance);const riskData=parseRisk(risk);let riskDate=null;if(riskData.riskDate){const year=Number(data.asOf.slice(0,4));riskDate=year+'/'+riskData.riskDate;if(riskDate>data.asOf)riskDate=(year-1)+'/'+riskData.riskDate;}return {...data,...riskData,...parseBasic(basic),riskDate,source:url,checkedAt:new Date().toISOString()};}
 async function refresh(){if(flight)return flight;flight=(async()=>{let queue=[...codes];await Promise.all(Array.from({length:3},async()=>{while(queue.length){const code=queue.shift();try{const data=await fetchFund(code);const old=cache.get(code);if(old&&data.asOf<old.asOf)throw Error('Source date regressed');cache.set(code,{...data,status:'ok'});}catch(e){cache.set(code,{...cache.get(code),status:'error',error:e.message});}}}));})().finally(()=>flight=null);return flight;}
-http.createServer(async(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://fidelity-sales-intelligence-tw.onrender.com');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');if(req.url==='/health'){res.end(JSON.stringify({ok:true,count:codes.length}));return;}if(req.url!=='/api/funds'){res.writeHead(404).end('{}');return;}try{const old=[...cache.values()].some(x=>!x.checkedAt||Date.now()-Date.parse(x.checkedAt)>3600000);if(!cache.size||old)await refresh();res.end(JSON.stringify({checkedAt:new Date().toISOString(),records:Object.fromEntries(cache),expected:codes.length}));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}}).listen(process.env.PORT||3000);
+http.createServer(async(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://fidelity-sales-intelligence-tw.onrender.com');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');if(req.url==='/health'){res.end(JSON.stringify({ok:true,count:codes.length}));return;}
+ if(req.url==='/api/portfolios'){
+  try{if(!portfolios.size||[...portfolios.values()].some(x=>!x.checkedAt||Date.now()-Date.parse(x.checkedAt)>3600000))await refreshPortfolios();res.end(JSON.stringify({records:Object.fromEntries(portfolios)}));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}return;
+ }
+ if(req.url==='/api/classes'){
+  try{if(!classCatalog||Date.now()-Date.parse(classCatalog.checkedAt)>3600000)classCatalog=await fetchClassCatalog();res.end(JSON.stringify(classCatalog));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}return;
+ }
+ if(req.url!=='/api/funds'){res.writeHead(404).end('{}');return;}try{const old=[...cache.values()].some(x=>!x.checkedAt||Date.now()-Date.parse(x.checkedAt)>3600000);if(!cache.size||old)await refresh();res.end(JSON.stringify({checkedAt:new Date().toISOString(),records:Object.fromEntries(cache),expected:codes.length}));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}}).listen(process.env.PORT||3000);
 setInterval(()=>refresh().catch(console.error),3600000).unref();
+setInterval(()=>refreshPortfolios().catch(console.error),3600000).unref();

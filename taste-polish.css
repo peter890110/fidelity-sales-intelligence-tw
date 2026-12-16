@@ -118,3 +118,13 @@ html{scroll-behavior:smooth}
   .tailoringPlan h3{margin-top:7px;font-size:18px}
   .tailoringPlan>div{grid-template-columns:1fr}
 }
+/* Data refresh and source-class disclosure, audited December 2026. */
+.dataRefreshStatus{padding:10px 28px;background:#eef4f5;color:#284c5b;font-size:13px;line-height:1.6;border-bottom:1px solid #cbd9df}
+.shareClassList{margin-top:16px;font-size:14px;min-width:230px;max-width:560px}
+.shareClassList summary{cursor:pointer;color:#006c91;font-weight:700;padding:10px 0}
+.shareClassList ul{list-style:none;padding:0;margin:8px 0;max-height:440px;overflow:auto}
+.shareClassList li{border-top:1px solid #d6e1e5;padding:12px 0;display:flex;flex-wrap:wrap;gap:8px 16px}
+.shareClassList li>span{flex-basis:100%;line-height:1.6}
+.shareClassList li a,.shareClassList li button{font-size:13px;min-height:32px}
+.shareClassList summary:focus-visible{outline:2px solid #006c91;outline-offset:3px}
+@media(max-width:680px){.dataRefreshStatus{padding:10px 16px;font-size:12px}.shareClassList{max-width:300px}.holdingRow>div{min-width:0;width:100%}.holdingLabel{min-width:0}.holdingLabel b{min-width:0;overflow-wrap:anywhere}.rail nav{max-width:100vw;overflow-x:auto}}

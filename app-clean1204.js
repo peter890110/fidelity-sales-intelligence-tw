@@ -190,9 +190,10 @@
       target.metrics.risk = record.risk;
       target.metrics.sharpe = record.sharpe;
       target.metrics.inception = record.inception;
-      target.metrics.riskDate = record.riskDate || record.asOf;
+      target.metrics.riskDate = record.riskDate || '來源未提供日期';
       target.metrics.perfSource = record.source;
-      target.metrics.riskSource = record.source;
+      target.metrics.riskSource = 'https://www.moneydj.com/funddj/yp/wb07.djhtm?a=' + target.metrics.code;
+      if (typeof record.expense === 'number') target.metrics.expense = record.expense;
       target.metrics.navSource = record.source;
       target.metrics.performanceBasis = payload.basis;
 
@@ -214,13 +215,15 @@
     });
   }
 
+  peers.taiwan = peers.taiwan.filter(function (peer) { return peer.metrics.code !== "ACNB47"; });
   applyMoneyDjPerformanceAudit();
+  var liveStatus = {funds:"更新中",portfolios:"更新中"};
   var market = {
-    asOf:"2026/09/07",
-    title:"就業轉強、成長動能略降；股票仍偏正向，但風險預算更重要",
-    body:"富達 9 月 7 日市場週報指出，多重資產觀點仍維持股票加碼，但因領先指標顯示成長動能降溫而略為降低部位；企業獲利仍具韌性，日本與亞洲表現穩健，AI 資本支出持續支撐經濟活動。短期波動可能偏高，政策方向仍取決於後續通膨資料。",
-    source:"https://www.fidelity.com.tw/insights-learning/market-insights/weekly-economic-insight-20260907/",
-    secondary:"https://www.fidelity.com.tw/insights-learning/market-insights/be-invested-global-study/"
+    asOf:"2026/12/02",
+    title:"2027 股票展望：焦點轉向企業獲利與現金流",
+    body:"富達的 2027 股票展望著重獲利能否轉成現金流，以及 AI 投資能否創造高於資金成本的回報；選股同時檢視企業定價能力與再融資壓力，避免只憑熱門題材決定配置。",
+    source:"https://www.fidelity.com.tw/insights-learning/market-insights/equities-outlook-the-earnings-test-begins-outlook-2027/",
+    secondary:"https://www.fidelity.com.tw/insights-learning/market-insights/"
   };
 
   var featuredStories = {
@@ -335,7 +338,7 @@
       tension:"怕現在買在高點，但也不想讓資金與既有部位原地不動",
       use:"把一次性的高點判斷，改成可管理的配置角色與分批決策",
       avoid:"把近一年高報酬直接外推成未來保證",
-      market:"富達 9 月 7 日週報仍維持股票加碼，但已因成長動能降溫而略為降低部位；這支持「保留參與、降低單點判斷」，而不是全進或全退。",
+      market:"討論估值時，先拆開企業獲利與市場願意支付的價格，再以可承受損失決定分批金額，而不是把最近漲幅當成下一年的報酬。",
       question:"如果市場先回檔再上漲，您比較不能接受的是短期帳面下跌，還是完全沒有參與？",
       next:"先定義可承受的最大回撤與資金使用期限，再把預算拆成三個檢視點；每次只在條件仍成立時執行。",
       objectionQ:"現在是不是已經太高？",
@@ -379,7 +382,7 @@
       tension:"不確定政策下一步，擔心存續期間或信用風險押錯方向",
       use:"把利率、信用與股債相關性的風險拆開管理",
       avoid:"把所有債券或多重資產都視為同一種防禦工具",
-      market:"富達 9 月 7 日週報指出政策仍取決於通膨資料，殖利率上升提高存續期間吸引力，但股債若維持正相關，傳統分散效果可能下降。",
+      market:"債券價格同時受公債殖利率、信用利差及匯率影響，評估收益時必須分開檢視存續期間與信用風險，而不是只判斷會不會降息。",
       question:"您真正擔心的是利率上升造成價格波動，還是景氣轉弱造成信用利差擴大？",
       next:"用利率上升、利率下降與信用利差擴大三種情境，檢查產品應扮演收益、避震或總報酬哪一個角色。",
       objectionQ:"現在利率方向不明，為什麼要動？",
@@ -1144,7 +1147,7 @@
     return '<div class="page">' +
       '<section class="hero"><div class="heroCopy"><div class="kicker">FIDELITY / SALES EDGE</div><h1>把市場雜訊，<br><span>變成成交洞察。</span></h1><p>九檔核心基金、同類型競品與當期市場論證，在一次客戶對話需要的距離內。</p><div class="actions"><button data-go="compare">進入競品決策室</button><button class="outline" data-go="script">開啟話術實驗室</button></div></div>' +
       '<article class="signal"><div class="signalTop"><small>WATCHLIST / 看板基金</small><b>' + String(state.featuredIndex + 1).padStart(2, "0") + ' / ' + String(funds.length).padStart(2, "0") + '</b></div><h2>' + escapeHtml(story.headline) + '</h2><p class="signalFundName">' + escapeHtml(cleanName(featured.name)) + '｜' + escapeHtml(featured.share) + '</p><p>' + escapeHtml(story.body) + '</p><div class="stat"><span>近一年｜單筆原幣<small>' + escapeHtml(featured.perfDate) + '</small></span><strong>' + pct(featured.y1) + '</strong></div><button data-fund="' + featured.id + '" title="另開比較頁">拆解競品 ↗</button></article></section>' +
-      '<section class="marketBar"><div><small>MARKET SIGNAL / 09.07</small><h2>' + market.title + '</h2></div><p>' + market.body + '</p><a href="' + market.source + '" target="_blank" rel="noopener noreferrer">富達觀點 ↗</a></section>' +
+      '<section class="marketBar"><div><small>投資展望 · 發布 ' + market.asOf + '</small><h2>' + market.title + '</h2></div><p>' + market.body + '</p><a href="' + market.source + '" target="_blank" rel="noopener noreferrer">富達觀點 ↗</a></section>' +
       '<section class="sectionHead"><div><small>CORE PRIORITIES</small><h2>九檔主推基金</h2></div><button data-go="library">完整資料庫 →</button></section><div class="fundGrid">' + cards + '</div></div>';
   }
 
@@ -1268,7 +1271,7 @@
       '<div class="guardrail"><strong>最終風險界線</strong><p>' + escapeHtml(pack.boundary) + '</p></div>' :
       '<div class="empty"><span>✦</span><h3>等待產生話術</h3><p>基金、客戶文字、主要情境與創意切角會共同改變完整對話。</p></div>';
     return '<div class="page">' + title("CONVERSATION LAB", "話術實驗室", "同一檔基金，面對不同客戶與情境，不應說同一套話。") +
-      '<section class="marketNote"><small>LIVE MARKET CONTEXT · ' + market.asOf + '</small><h2>' + market.title + '</h2><p>' + market.body + '</p><div><a href="' + market.source + '" target="_blank" rel="noopener noreferrer">富達 9/7 市場週報 ↗</a><a href="' + market.secondary + '" target="_blank" rel="noopener noreferrer">2026 全球投資人研究 ↗</a></div></section>' +
+      '<section class="marketNote"><small>投資展望 · 發布 ' + market.asOf + '</small><h2>' + market.title + '</h2><p>' + market.body + '</p><div><a href="' + market.source + '" target="_blank" rel="noopener noreferrer">2027 股票市場展望 ↗</a><a href="' + market.secondary + '" target="_blank" rel="noopener noreferrer">最新市場觀點 ↗</a></div></section>' +
       '<div class="scriptGrid"><section class="card form"><small>01 / CLIENT INTERVIEW</small><h2>逐欄建立客戶情境</h2><p class="formIntro">請把會影響適合度與說法的條件分開填寫。每一欄都會進入客戶判讀、風險警示與話術改寫。</p><div class="interviewGrid">' +
       '<label>客戶稱呼（選填）<input data-profile="clientName" value="' + escapeHtml(state.clientProfile.clientName || "") + '" placeholder="例如：王先生、陳姐"></label>' +
       '<label>客戶年齡<select data-profile="age">' + profileSelect("age",["","25–34","35–44","45–54","55–64","65 以上"]) + '</select></label>' +
@@ -1302,10 +1305,20 @@
       return (f.name + f.en + f.asset + f.theme).toLowerCase().indexOf(q) >= 0;
     });
     var rows = list.map(function (f) {
-      return '<tr><td><b>' + f.name + '</b><small>' + f.share + '</small></td><td>' + f.asset + '<small>' + f.theme + '</small></td><td><span>' + f.risk + '</span></td><td class="green">' + pct(f.y1) + '<small>' + f.perfDate + '</small></td><td class="green">' + pct(f.y3) + '<small>' + f.perfDate + '</small></td><td><b>' + f.nav + '</b><small>' + f.navDate + '</small></td><td><a href="' + f.source + '" target="_blank" rel="noopener noreferrer">核對 ↗</a><button data-fund="' + f.id + '" title="另開比較頁">比較 ↗</button></td></tr>';
+      return '<tr><td><b>' + f.name + '</b><small>' + f.share + '</small>' + classCatalogFor(f) + '</td><td>' + f.asset + '<small>' + f.theme + '</small></td><td><span>' + f.risk + '</span></td><td class="green">' + pct(f.y1) + '<small>' + f.perfDate + '</small></td><td class="green">' + pct(f.y3) + '<small>' + f.perfDate + '</small></td><td><b>' + f.nav + '</b><small>' + f.navDate + '</small></td><td><a href="' + f.source + '" target="_blank" rel="noopener noreferrer">核對 ↗</a><button data-fund="' + f.id + '" title="另開比較頁">比較 ↗</button></td></tr>';
     }).join("");
-    return '<div class="page">' + title("SOURCE-CONTROLLED DATABASE", "基金資料庫", "每一個數字都附資料日期與來源；不同日期不混用。") +
+    return '<div class="page">' + title("FUND LIBRARY", "基金資料庫", "") +
       '<label class="search">搜尋<input id="librarySearch" value="' + escapeHtml(state.query) + '" placeholder="基金、類型或策略…"></label><div class="table"><table><thead><tr><th>基金／級別</th><th>類型</th><th>風險</th><th>近一年累計</th><th>近三年累計</th><th>最新淨值</th><th>來源</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="footnote">境外基金資料來源：富達台灣基金總覽；台灣成長基金最新淨值來源：MoneyDJ。績效統一採 MoneyDJ「單筆申購（原幣）」列之累積報酬；資料日依各級別最新頁面顯示，過去績效不代表未來。</p></div>';
+  }
+
+  function classCatalogFor(fund) {
+    var catalog = window.FUND_CLASS_CATALOG;
+    if (!catalog) return '';
+    var family = cleanName(fund.name);
+    var classes = catalog.entries.filter(function(item) { return item.name.indexOf(family) >= 0; });
+    return '<details class="shareClassList"><summary>查看全部級別（' + classes.length + '）</summary><small>台灣公開基金清單</small><ul>' + classes.map(function(item) {
+      return '<li><span>' + escapeHtml(item.name) + '</span><a href="' + item.source + '" target="_blank" rel="noopener noreferrer">級別資料 ↗</a><a href="https://www.moneydj.com/funddj/yp/yp01200' + (item.code.indexOf('AC')===0?'0':'1') + '.djhtm?a=' + item.code + '" target="_blank" rel="noopener noreferrer">績效 ↗</a>' + (item.code===fund.metrics.code ? '<button data-fund="'+fund.id+'">競品比較 ↗</button>' : '<small>競品配對待核對</small>') + '</li>';
+    }).join('') + '</ul></details>';
   }
 
   function onePagerValue(value, suffix) {
@@ -1316,7 +1329,7 @@
     var code = target && target.metrics && target.metrics.code;
     var data = code && window.FUND_HOLDINGS_DATA ? window.FUND_HOLDINGS_DATA[code] : null;
     if (!data || !data.holdings || !data.holdings.length) return '<span class="opMuted">公開頁未取得</span>';
-    return '<ol class="opHoldings">' + data.holdings.slice(0, 3).map(function (item) {
+    return '<ol class="opHoldings">' + data.holdings.slice(0, 5).map(function (item) {
       return '<li><span>' + escapeHtml(item.name) + '</span><b>' + Number(item.value).toFixed(2) + '%</b></li>';
     }).join("") + '</ol><small>資料日 ' + escapeHtml(data.holdingsDate || "未標示") + '</small>';
   }
@@ -1343,11 +1356,11 @@
       row('成立日期', function (target) { return '<b>' + escapeHtml(target.metrics.inception || "—") + '</b>'; }) +
       row('累積報酬率', function (target) { return '<div class="opMetrics"><span>6M <b>' + onePagerValue(target.metrics.y6m, "%") + '</b></span><span>1Y <b>' + onePagerValue(target.metrics.y1, "%") + '</b></span><span>2Y <b>' + onePagerValue(target.metrics.y2, "%") + '</b></span></div><small>原幣單筆申購｜' + escapeHtml(target.metrics.asOf || "待更新") + '</small>'; }) +
       row('一年風險', function (target) { return '<div class="opMetrics"><span>年化波動 <b>' + onePagerValue(target.metrics.risk, "%") + '</b></span><span>Sharpe <b>' + onePagerValue(target.metrics.sharpe, "") + '</b></span></div><small>' + escapeHtml(target.metrics.riskDate || target.metrics.asOf || "待更新") + '</small>'; }) +
-      row('前三大持股', onePagerHoldings) +
+      row('前五大持股', onePagerHoldings) +
       row('策略特色', function (target) { return '<p>' + escapeHtml(target.note || fund.role) + '</p>'; }) +
       row('資料來源', function (target) { return '<a class="opSource" href="' + escapeHtml(target.metrics.perfSource || target.source) + '" target="_blank" rel="noopener noreferrer">直接核對此級別 ↗</a>'; });
     return '<div class="page onePagerPage">' + title("ONE-PAGE COMPETITIVE REVIEW", "一頁式分析", "把同級別基金的配置、成立日、績效、風險與持股收在同一張可核對的比較表。") +
-      '<section class="opToolbar"><label>選擇富達基金<select id="onePagerFund">' + fundOptions + '</select></label><div><span class="liveDot"></span><b>即時資料已連線</b><small>MoneyDJ 最新公開資料日 ' + escapeHtml(fund.metrics.asOf || auditDate) + '</small></div><button id="printOnePager">列印／存成 PDF</button></section>' +
+      '<section class="opToolbar"><label>選擇富達基金<select id="onePagerFund">' + fundOptions + '</select></label><div><b>績效資料：' + liveStatus.funds + '</b><small>MoneyDJ 資料日 ' + escapeHtml(fund.metrics.asOf || auditDate) + '</small></div><button id="printOnePager">列印／存成 PDF</button></section>' +
       '<section class="opIntro"><small>COMPETITOR LANDSCAPE</small><h2>' + escapeHtml(cleanName(fund.name)) + '競品分析</h2><p>' + escapeHtml(fund.role) + '，競品僅選擇公開級別中幣別、累積／配息型態與策略範圍可比較者。</p></section>' +
       '<div class="opTableWrap" tabindex="0" aria-label="可水平捲動的基金競品比較表"><table class="opTable"><thead>' + header + '</thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="opFootnote">資料依各基金公開頁面最新可得日期顯示，MoneyDJ 即時服務每小時重新擷取績效、淨值、風險與成立日期，若來源頁無資料則保留破折號而不推估。</p></div>';
@@ -1373,7 +1386,7 @@
     }).join("");
     document.getElementById("app").innerHTML =
       '<div class="app"><aside class="rail"><div class="brand"><img src="fidelity-international.svg" alt="Fidelity International"><div><small>SALES INTELLIGENCE</small><span>內部業務決策平台</span></div></div><nav>' + navigation + '</nav></aside>' +
-      '<main><header><span class="mobileBrand">Fidelity Sales Intelligence</span><span>INSTITUTIONAL SALES DESK</span><b>TAIWAN · 繁中</b></header>' + view() +
+      '<main><header><span class="mobileBrand">Fidelity Sales Intelligence</span><span>INSTITUTIONAL SALES DESK</span><b>TAIWAN · 繁中</b></header><div class="dataRefreshStatus" role="status" aria-live="polite">績效資料：' + liveStatus.funds + '　｜　投資組合：' + liveStatus.portfolios + '</div>' + view() +
       '<footer>僅供內部業務參考，非基金排名或投資建議。基金有價格波動及本金損失風險；過去績效不代表未來。使用前請依最新公開說明書與法遵規範確認。</footer></main></div><div id="toast" class="toast" hidden>已複製到剪貼簿</div>';
     bind();
     syncCompareAnchors();
@@ -1523,9 +1536,10 @@
         if (!record || record.status !== 'ok' || !record.asOf) { failed++; return; }
         var m = target.metrics;
         m.asOf = record.asOf; m.y6m = record.y6m; m.y1 = record.y1; m.y2 = record.y2; m.y3 = record.y3;
-        if (typeof record.risk === 'number') m.risk = record.risk;
-        if (typeof record.sharpe === 'number') m.sharpe = record.sharpe;
-        if (record.riskDate) m.riskDate = record.riskDate;
+        m.risk = typeof record.risk === 'number' ? record.risk : null;
+        m.sharpe = typeof record.sharpe === 'number' ? record.sharpe : null;
+        if (typeof record.expense === 'number') m.expense = record.expense;
+        m.riskDate = record.riskDate || '來源未提供日期';
         if (record.inception) m.inception = record.inception;
         m.perfSource = record.source; m.navSource = record.source;
         target.y1 = record.y1; target.y3 = record.y3; target.perfDate = record.asOf;
@@ -1538,14 +1552,59 @@
       }
       funds.forEach(update);
       Object.keys(peers).forEach(function(group){peers[group].forEach(update);});
-      render();
+      liveStatus.funds = failed ? '部分更新未完成，請依欄位日期核對' : '已核對來源';
+      renderWithoutLosingInput();
     } catch(e) {
+      liveStatus.funds = '連線未完成，顯示前次資料';
+      renderWithoutLosingInput();
     }
+  }
+  function renderWithoutLosingInput() {
+    var openDetails = Array.prototype.map.call(document.querySelectorAll('.shareClassList'),function(item){return item.open;});
+    var active = document.activeElement;
+    var focusId = active && active.id;
+    var start = active && active.selectionStart;
+    var end = active && active.selectionEnd;
+    var scroll = window.scrollY;
+    render();
+    Array.prototype.forEach.call(document.querySelectorAll('.shareClassList'),function(item,index){item.open=!!openDetails[index];});
+    var next = focusId && document.getElementById(focusId);
+    if (next) { next.focus({preventScroll:true}); if (typeof start === 'number') { try { next.setSelectionRange(start,end); } catch(e) {} } }
+    window.scrollTo(0,scroll);
+  }
+  async function refreshLivePortfolios() {
+    try {
+      var response = await fetch('https://fidelity-fund-data-live.onrender.com/api/portfolios',{cache:'no-store',signal:AbortSignal.timeout(150000)});
+      if (!response.ok) throw Error('HTTP '+response.status);
+      var payload = await response.json();
+      var failed = 0;
+      window.FUND_ALLOCATION_DATA = window.FUND_ALLOCATION_DATA || {};
+      window.FUND_HOLDINGS_DATA = window.FUND_HOLDINGS_DATA || {};
+      Object.keys(payload.records).forEach(function(code) {
+        var record = payload.records[code];
+        if(record.status !== 'ok') { failed++; return; }
+        window.FUND_ALLOCATION_DATA[code] = record;
+        window.FUND_HOLDINGS_DATA[code] = record;
+      });
+      liveStatus.portfolios = failed ? '部分更新未完成，請依欄位日期核對' : '已核對來源';
+    } catch(e) { liveStatus.portfolios = '連線未完成，顯示前次資料'; }
+    renderWithoutLosingInput();
+  }
+  async function refreshLiveClasses() {
+    try {
+      var response = await fetch('https://fidelity-fund-data-live.onrender.com/api/classes',{cache:'no-store',signal:AbortSignal.timeout(90000)});
+      if(!response.ok) return;
+      window.FUND_CLASS_CATALOG = await response.json();
+      if(state.page==='library' && !document.querySelector('.shareClassList[open]')) renderWithoutLosingInput();
+    } catch(e) {}
   }
   restoreStateFromUrl();
   if (state.page === "home") advanceFeaturedFund();
   render();
   refreshLiveFunds();
+  refreshLivePortfolios();
+  refreshLiveClasses();
+  window.setInterval(function(){ if (!document.hidden) { refreshLiveFunds(); refreshLivePortfolios(); } },3600000);
   if (state.page === "compare" && window.location.hash) {
     window.requestAnimationFrame(function () {
       var target = document.getElementById(window.location.hash.slice(1));

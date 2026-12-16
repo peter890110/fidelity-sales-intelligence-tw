@@ -32,6 +32,10 @@ async function fetchRecord(code) {
   const riskRow = riskRows.find(row => row[0] === '標準差');
   const sharpeRow = riskRows.find(row => row[0] === 'Sharpe');
   const basicRow = rows(basic).find(row => row[0] === '成立日期');
+  const expenseRow = rows(basic).find(row => row[0] === '最高經理費(%)');
+  const riskMonthDay = riskHeader?.[0].match(/\d{2}\/\d{2}/)?.[0];
+  let riskDate = riskMonthDay ? nav[0].slice(0,4)+'/'+riskMonthDay : null;
+  if (riskDate && riskDate > nav[0]) riskDate = (Number(nav[0].slice(0,4))-1)+'/'+riskMonthDay;
   return {
     asOf: nav[0],
     nav: number(nav[1]),
@@ -41,7 +45,8 @@ async function fetchRecord(code) {
     y3: number(performanceRow[performanceHeader.indexOf('三年')]),
     risk: riskHeader && riskRow ? number(riskRow[riskHeader.indexOf('一年')]) : null,
     sharpe: riskHeader && sharpeRow ? number(sharpeRow[riskHeader.indexOf('一年')]) : null,
-    riskDate: nav[0],
+    riskDate,
+    expense: expenseRow ? number(expenseRow[1]) : null,
     inception: basicRow && /^\d{4}\/\d{2}\/\d{2}$/.test(basicRow[1]) ? basicRow[1] : null,
     source
   };
