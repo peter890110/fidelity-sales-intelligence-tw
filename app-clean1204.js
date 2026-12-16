@@ -219,11 +219,11 @@
   applyMoneyDjPerformanceAudit();
   var liveStatus = {funds:"更新中",portfolios:"更新中"};
   var market = {
-    asOf:"2026/12/02",
-    title:"2027 股票展望：焦點轉向企業獲利與現金流",
-    body:"富達的 2027 股票展望著重獲利能否轉成現金流，以及 AI 投資能否創造高於資金成本的回報；選股同時檢視企業定價能力與再融資壓力，避免只憑熱門題材決定配置。",
-    source:"https://www.fidelity.com.tw/insights-learning/market-insights/equities-outlook-the-earnings-test-begins-outlook-2027/",
-    secondary:"https://www.fidelity.com.tw/insights-learning/market-insights/"
+    asOf:"2026/12/14",
+    title:"全球股市承壓，2027 配置更重視獲利與融資風險",
+    body:"富達 12 月 14 日週報指出，市場正在重新檢視 AI 投資回報，科技與成長股承壓，投資等級債表現相對較佳；配置討論宜同時檢視企業現金流、利率風險與跨市場分散，而不是把單一政策方向當成投資保證。",
+    source:"https://www.fidelity.com.tw/insights-learning/market-insights/weekly-economic-insight-20261214/",
+    secondary:"https://www.fidelity.com.tw/insights-learning/market-insights/equities-outlook-the-earnings-test-begins-outlook-2027/"
   };
 
   var featuredStories = {
@@ -1271,7 +1271,7 @@
       '<div class="guardrail"><strong>最終風險界線</strong><p>' + escapeHtml(pack.boundary) + '</p></div>' :
       '<div class="empty"><span>✦</span><h3>等待產生話術</h3><p>基金、客戶文字、主要情境與創意切角會共同改變完整對話。</p></div>';
     return '<div class="page">' + title("CONVERSATION LAB", "話術實驗室", "同一檔基金，面對不同客戶與情境，不應說同一套話。") +
-      '<section class="marketNote"><small>投資展望 · 發布 ' + market.asOf + '</small><h2>' + market.title + '</h2><p>' + market.body + '</p><div><a href="' + market.source + '" target="_blank" rel="noopener noreferrer">2027 股票市場展望 ↗</a><a href="' + market.secondary + '" target="_blank" rel="noopener noreferrer">最新市場觀點 ↗</a></div></section>' +
+      '<section class="marketNote"><small>市場觀點 · 發布 ' + market.asOf + '</small><h2>' + market.title + '</h2><p>' + market.body + '</p><div><a href="' + market.source + '" target="_blank" rel="noopener noreferrer">12 月市場週報 ↗</a><a href="' + market.secondary + '" target="_blank" rel="noopener noreferrer">2027 股票市場展望 ↗</a></div></section>' +
       '<div class="scriptGrid"><section class="card form"><small>01 / CLIENT INTERVIEW</small><h2>逐欄建立客戶情境</h2><p class="formIntro">請把會影響適合度與說法的條件分開填寫。每一欄都會進入客戶判讀、風險警示與話術改寫。</p><div class="interviewGrid">' +
       '<label>客戶稱呼（選填）<input data-profile="clientName" value="' + escapeHtml(state.clientProfile.clientName || "") + '" placeholder="例如：王先生、陳姐"></label>' +
       '<label>客戶年齡<select data-profile="age">' + profileSelect("age",["","25–34","35–44","45–54","55–64","65 以上"]) + '</select></label>' +
