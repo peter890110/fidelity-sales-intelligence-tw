@@ -1,3 +1,4 @@
+import {getMoneyDj} from './moneydj-client.mjs';
 // Source dates are independent for each section; never substitute the NAV date.
 export const clean = text => text.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const cells = text => [...text.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(m => clean(m[1]));
@@ -32,7 +33,5 @@ export function parsePortfolio(html, code) {
 }
 export async function fetchPortfolio(code) {
   const source = `https://www.moneydj.com/funddj/yp/yp01300${code.startsWith('AC') ? '0' : '1'}.djhtm?a=${code}`;
-  const response = await fetch(source,{signal:AbortSignal.timeout(25000),cache:'no-store'});
-  if (!response.ok) throw Error(`Portfolio HTTP ${response.status}`);
-  return {...parsePortfolio(new TextDecoder('big5').decode(await response.arrayBuffer()),code),checkedAt:new Date().toISOString()};
+  return {...parsePortfolio(await getMoneyDj(source),code),checkedAt:new Date().toISOString()};
 }
