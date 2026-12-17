@@ -216,6 +216,15 @@
   }
 
   peers.taiwan = peers.taiwan.filter(function (peer) { return peer.metrics.code !== "ACNB47"; });
+  // Hide an unspecified hedge label without treating it as explicitly unhedged.
+  function simplifyClassLabel(item) {
+    if (typeof item.classBasis !== 'string') return;
+    item.classBasis = item.classBasis.split('｜').filter(function (part) {
+      return part.trim() !== '未標示避險';
+    }).join('｜');
+  }
+  funds.forEach(simplifyClassLabel);
+  Object.keys(peers).forEach(function (group) { peers[group].forEach(simplifyClassLabel); });
   applyMoneyDjPerformanceAudit();
   var liveStatus = {funds:"更新中",portfolios:"更新中"};
   var market = {
