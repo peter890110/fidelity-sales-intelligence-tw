@@ -1094,7 +1094,7 @@
       var value = Math.max(0, Math.min(100, Number(row.value) || 0));
       return '<div class="allocationRow"><div><span>' + escapeHtml(row.name) + '</span><b>' + value.toFixed(2) + '%</b></div><div class="allocationTrack"><i style="--allocation:' + value.toFixed(2) + '%"></i></div></div>';
     }).join("") : '<div class="allocationEmpty"><b>來源頁未提供這項明細</b><p>不以基金名稱或投資範圍推定比例，避免把假設當成實際持倉。</p></div>';
-    return '<article class="allocationFund ' + tone + '"><header><div><small>' + (tone === "fidelity" ? "FIDELITY" : "COMPETITOR") + '</small><h3>' + escapeHtml(cleanName(item.name)) + '</h3></div><span>' + (date || "未提供資料日") + '</span></header>' + content + '<a href="' + source + '" target="_blank" rel="noopener noreferrer">直接核對 MoneyDJ 持股頁 ↗</a></article>';
+    return '<article class="allocationFund ' + tone + '"><header><div><small>' + (tone === "fidelity" ? "FIDELITY" : "COMPETITOR") + '</small><h3>' + escapeHtml(cleanName(item.name)) + '</h3></div><span>' + (date || "未提供資料日") + '</span></header>' + content + '<a href="' + source + '" target="_blank" rel="noopener noreferrer">' + (data && data.sourceType === 'fidelity-official' ? '富達官網投資組合' : 'MoneyDJ 持股頁') + ' ↗</a></article>';
   }
 
   function holdingsFor(item) {
@@ -1119,7 +1119,7 @@
       var label = holdingNameParts(row.name);
       return '<div class="holdingRow"><span>' + String(index + 1).padStart(2, "0") + '</span><div><div class="holdingLabel"><b title="' + escapeHtml(label.name) + '">' + escapeHtml(label.name) + '</b><strong>' + value.toFixed(2) + '%</strong></div>' + (label.category ? '<small>' + escapeHtml(label.category) + '</small>' : '') + '<div class="holdingTrack"><i style="--holding:' + width.toFixed(2) + '%"></i></div></div></div>';
     }).join("") : '<div class="allocationEmpty"><b>來源頁未提供前五大持股</b><p>不以產業權重或基金名稱反推個別標的。</p></div>';
-    return '<article class="allocationFund holdingFund ' + tone + '"><header><div><small>' + (tone === "fidelity" ? "FIDELITY" : "COMPETITOR") + '</small><h3>' + escapeHtml(cleanName(item.name)) + '</h3></div><span>' + (data && data.holdingsDate ? data.holdingsDate : "未提供資料日") + '</span></header>' + content + '<a href="' + source + '" target="_blank" rel="noopener noreferrer">直接核對 MoneyDJ 投資明細 ↗</a></article>';
+    return '<article class="allocationFund holdingFund ' + tone + '"><header><div><small>' + (tone === "fidelity" ? "FIDELITY" : "COMPETITOR") + '</small><h3>' + escapeHtml(cleanName(item.name)) + '</h3></div><span>' + (data && data.holdingsDate ? data.holdingsDate : "未提供資料日") + '</span></header>' + content + '<a href="' + source + '" target="_blank" rel="noopener noreferrer">' + (data && data.sourceType === 'fidelity-official' ? '富達官網投資組合' : 'MoneyDJ 投資明細') + ' ↗</a></article>';
   }
 
   function allocationComparison(fund, peer) {
@@ -1130,10 +1130,10 @@
     if (peerHoldings && peerHoldings.holdings) holdingValues = holdingValues.concat(peerHoldings.holdings.map(function (row) { return Number(row.value) || 0; }));
     var sharedMax = Math.max.apply(Math, holdingValues.concat([1]));
     return '<section id="allocations" class="allocationSection"><div class="allocationHead"><div><small>PORTFOLIO EXPOSURE</small><h2>產業與地區配置比較</h2><p>長條直接使用來源頁公開百分比；不做評分、不把缺漏資料補成 0%。</p></div><div class="allocationLegend"><span><i class="fidelity"></i>富達基金</span><span><i class="peer"></i>競品基金</span></div></div>' +
-      '<div class="allocationGroup"><div class="allocationGroupTitle"><span>01</span><div><h3>前五大產業／資產分類</h3><p>沿用 MoneyDJ 原始分類。債券與多重資產基金可能顯示信用、資產或衍生性商品分類。</p></div></div><div class="allocationPair">' + allocationPanel(fund,"sectors","fidelity") + allocationPanel(peer,"sectors","peer") + '</div></div>' +
+      '<div class="allocationGroup"><div class="allocationGroupTitle"><span>01</span><div><h3>前五大產業／資產分類</h3><p>沿用來源揭露的分類，富達基金使用官網投資組合資料。</p></div></div><div class="allocationPair">' + allocationPanel(fund,"sectors","fidelity") + allocationPanel(peer,"sectors","peer") + '</div></div>' +
       '<div class="allocationGroup"><div class="allocationGroupTitle"><span>02</span><div><h3>前三大地區</h3><p>僅呈現來源頁實際揭露的前三大地區；來源未提供時保留空缺說明。</p></div></div><div class="allocationPair">' + allocationPanel(fund,"regions","fidelity") + allocationPanel(peer,"regions","peer") + '</div></div>' +
-      '<div id="holdings" class="allocationGroup holdingsGroup"><div class="allocationGroupTitle"><span>03</span><div><h3>前五大持股</h3><p>百分比為 MoneyDJ 投資明細原始數字；左右長條共用本組最大單一持股作為視覺比例尺，數字本身不重新標準化。</p></div></div><div class="allocationPair">' + holdingsPanel(fund,"fidelity",sharedMax) + holdingsPanel(peer,"peer",sharedMax) + '</div></div>' +
-      '<p class="allocationFootnote">配置資料與績效資料的日期可能不同；此區顯示各基金 MoneyDJ 持股頁最新可取得的公開資料日，按「直接核對」可另開原始頁面。</p></section>';
+      '<div id="holdings" class="allocationGroup holdingsGroup"><div class="allocationGroupTitle"><span>03</span><div><h3>前五大持股／部位</h3><p>多重資產基金列示官網前五大部位，包含衍生性商品；長條按原始權重呈現。</p></div></div><div class="allocationPair">' + holdingsPanel(fund,"fidelity",sharedMax) + holdingsPanel(peer,"peer",sharedMax) + '</div></div>' +
+      '<p class="allocationFootnote">配置資料與績效資料的日期可能不同；富達配置與持股取自官網投資組合資料介面，按各項實際揭露日顯示，按「直接核對」可另開原始頁面。</p></section>';
   }
 
   function title(eyebrow, heading, text) {
@@ -1161,6 +1161,7 @@
   }
 
   function sourceAuditGroup(label, name, metrics) {
+    var portfolio = window.FUND_ALLOCATION_DATA && window.FUND_ALLOCATION_DATA[metrics.code];
     var riskLink = metrics.riskSource && metrics.riskSource !== metrics.perfSource ? '<a href="' + metrics.riskSource + '" target="_blank" rel="noopener noreferrer">風險／夏普頁 ↗</a>' : '';
     return '<div class="sourceGroup"><small>' + escapeHtml(label) + '</small><h3>' + escapeHtml(cleanName(name)) + '</h3><div>' +
       '<a href="' + metrics.perfSource + '" target="_blank" rel="noopener noreferrer">MoneyDJ 績效／風險／夏普 ↗</a>' +
@@ -1168,7 +1169,7 @@
       '<a href="' + metrics.basicSource + '" target="_blank" rel="noopener noreferrer">級別／費用頁 ↗</a>' +
       '<a href="' + metrics.navSource + '" target="_blank" rel="noopener noreferrer">最新淨值頁 ↗</a>' +
       '<a href="' + metrics.distributionSource + '" target="_blank" rel="noopener noreferrer">配息頁 ↗</a>' +
-      '<a href="' + metrics.holdingsSource + '" target="_blank" rel="noopener noreferrer">產業／地區頁 ↗</a></div></div>';
+      '<a href="' + (portfolio && portfolio.source || metrics.holdingsSource) + '" target="_blank" rel="noopener noreferrer">' + (portfolio && portfolio.sourceType === 'fidelity-official' ? '富達官網投資組合' : '產業／地區頁') + ' ↗</a></div></div>';
   }
 
   function renderCompare() {
@@ -1338,7 +1339,7 @@
     var code = target && target.metrics && target.metrics.code;
     var data = code && window.FUND_HOLDINGS_DATA ? window.FUND_HOLDINGS_DATA[code] : null;
     if (!data || !data.holdings || !data.holdings.length) return '<span class="opMuted">公開頁未取得</span>';
-    return '<ol class="opHoldings">' + data.holdings.slice(0, 5).map(function (item) {
+    return (data.holdingsLabel ? '<small>' + escapeHtml(data.holdingsLabel) + '</small>' : '') + '<ol class="opHoldings">' + data.holdings.slice(0, 5).map(function (item) {
       return '<li><span>' + escapeHtml(item.name) + '</span><b>' + Number(item.value).toFixed(2) + '%</b></li>';
     }).join("") + '</ol><small>資料日 ' + escapeHtml(data.holdingsDate || "未標示") + '</small>';
   }
@@ -1365,9 +1366,9 @@
       row('成立日期', function (target) { return '<b>' + escapeHtml(target.metrics.inception || "—") + '</b>'; }) +
       row('累積報酬率', function (target) { return '<div class="opMetrics"><span>6M <b>' + onePagerValue(target.metrics.y6m, "%") + '</b></span><span>1Y <b>' + onePagerValue(target.metrics.y1, "%") + '</b></span><span>2Y <b>' + onePagerValue(target.metrics.y2, "%") + '</b></span></div><small>原幣單筆申購｜' + escapeHtml(target.metrics.asOf || "待更新") + '</small>'; }) +
       row('一年風險', function (target) { return '<div class="opMetrics"><span>年化波動 <b>' + onePagerValue(target.metrics.risk, "%") + '</b></span><span>Sharpe <b>' + onePagerValue(target.metrics.sharpe, "") + '</b></span></div><small>' + escapeHtml(target.metrics.riskDate || target.metrics.asOf || "待更新") + '</small>'; }) +
-      row('前五大持股', onePagerHoldings) +
+      row('前五大持股／部位', onePagerHoldings) +
       row('策略特色', function (target) { return '<p>' + escapeHtml(target.note || fund.role) + '</p>'; }) +
-      row('資料來源', function (target) { return '<a class="opSource" href="' + escapeHtml(target.metrics.perfSource || target.source) + '" target="_blank" rel="noopener noreferrer">直接核對此級別 ↗</a>'; });
+      row('資料來源', function (target) { var portfolio=allocationFor(target); return '<a class="opSource" href="' + escapeHtml(target.metrics.perfSource || target.source) + '" target="_blank" rel="noopener noreferrer">績效／級別 ↗</a>' + (portfolio ? '<br><a class="opSource" href="' + escapeHtml(portfolio.source) + '" target="_blank" rel="noopener noreferrer">' + (portfolio.sourceType==='fidelity-official'?'富達官網投資組合':'投資組合') + ' ↗</a>' : ''); });
     return '<div class="page onePagerPage">' + title("ONE-PAGE COMPETITIVE REVIEW", "一頁式分析", "把同級別基金的配置、成立日、績效、風險與持股收在同一張可核對的比較表。") +
       '<section class="opToolbar"><label>選擇富達基金<select id="onePagerFund">' + fundOptions + '</select></label><div><b>績效資料：' + liveStatus.funds + '</b><small>MoneyDJ 資料日 ' + escapeHtml(fund.metrics.asOf || auditDate) + '</small></div><button id="printOnePager">列印／存成 PDF</button></section>' +
       '<section class="opIntro"><small>COMPETITOR LANDSCAPE</small><h2>' + escapeHtml(cleanName(fund.name)) + '競品分析</h2><p>' + escapeHtml(fund.role) + '，競品僅選擇公開級別中幣別、累積／配息型態與策略範圍可比較者。</p></section>' +
@@ -1592,11 +1593,34 @@
       Object.keys(payload.records).forEach(function(code) {
         var record = payload.records[code];
         if(record.status !== 'ok') { failed++; return; }
+        var official = window.FIDELITY_OFFICIAL_PORTFOLIOS && window.FIDELITY_OFFICIAL_PORTFOLIOS[code];
+        if(official && record.sourceType !== 'fidelity-official') { failed++; return; }
+        var previous = window.FUND_ALLOCATION_DATA[code];
+        if(official && previous && ['sectorDate','regionDate','holdingsDate'].some(function(key){return previous[key] && (!record[key] || record[key] < previous[key]);})) { failed++; return; }
         window.FUND_ALLOCATION_DATA[code] = record;
         window.FUND_HOLDINGS_DATA[code] = record;
       });
       liveStatus.portfolios = failed ? '部分更新未完成，請依欄位日期核對' : '已核對來源';
     } catch(e) { liveStatus.portfolios = '連線未完成，顯示前次資料'; }
+    renderWithoutLosingInput();
+  }
+  async function refreshOfficialPortfolios() {
+    try {
+      var response = await fetch('https://fidelity-fund-data-live.onrender.com/api/fidelity-portfolios',{cache:'no-store',signal:AbortSignal.timeout(90000)});
+      if(!response.ok) throw Error('Official portfolio refresh failed');
+      var payload = await response.json();
+      var failed = 0;
+      Object.keys(payload.records).forEach(function(code){
+        var record = payload.records[code];
+        if(record.status !== 'ok' || record.sourceType !== 'fidelity-official') { failed++; return; }
+        var previous = window.FUND_ALLOCATION_DATA[code];
+        if(previous && previous.sourceType === 'fidelity-official' && ['sectorDate','regionDate','holdingsDate'].some(function(key){return previous[key] && (!record[key] || record[key] < previous[key]);})) {failed++;return;}
+        window.FIDELITY_OFFICIAL_PORTFOLIOS[code] = record;
+        window.FUND_ALLOCATION_DATA[code] = record;
+        window.FUND_HOLDINGS_DATA[code] = record;
+      });
+      liveStatus.portfolios = failed ? '部分官網更新未完成，保留上次資料' : '富達官網已更新';
+    } catch(e) { liveStatus.portfolios = '官網連線未完成，保留上次資料'; }
     renderWithoutLosingInput();
   }
   async function refreshLiveClasses() {
@@ -1612,8 +1636,10 @@
   render();
   refreshLiveFunds();
   refreshLivePortfolios();
+  refreshOfficialPortfolios();
   refreshLiveClasses();
   window.setInterval(function(){ if (!document.hidden) { refreshLiveFunds(); refreshLivePortfolios(); } },3600000);
+  window.setInterval(function(){ if (!document.hidden) refreshOfficialPortfolios(); },300000);
   if (state.page === "compare" && window.location.hash) {
     window.requestAnimationFrame(function () {
       var target = document.getElementById(window.location.hash.slice(1));

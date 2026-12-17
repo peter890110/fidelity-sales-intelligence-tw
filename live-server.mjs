@@ -1,18 +1,29 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import {fetchPortfolio} from './portfolio-source.mjs';
+import {FIDELITY_FUNDS,fetchOfficialPortfolio,preventRegression} from './fidelity-source.mjs';
 import {fetchClassCatalog} from './share-classes.mjs';
 import {getMoneyDj} from './moneydj-client.mjs';
 const app=await fs.readFile(new URL('./app-clean1204.js',import.meta.url),'utf8');
 const codes=[...new Set([...app.matchAll(/auditedMetrics\("([A-Z0-9]+)"|verifiedPeer\("[^"]+","([A-Z0-9]+)"/g)].map(m=>m[1]||m[2]))];
 const cache=new Map();let flight;
 const portfolios=new Map();let portfolioFlight;
+let officialFlight;
+async function refreshOfficial(){
+ if(officialFlight)return officialFlight;
+ officialFlight=(async()=>{
+  const queue=Object.keys(FIDELITY_FUNDS).filter(code=>!portfolios.get(code)||Date.now()-Date.parse(portfolios.get(code).attemptedAt||portfolios.get(code).checkedAt||0)>300000);
+  await Promise.all(Array.from({length:3},async()=>{while(queue.length){const code=queue.shift();try{
+   const record=preventRegression(portfolios.get(code),await fetchOfficialPortfolio(code));portfolios.set(code,{...record,status:'ok'});
+  }catch(e){portfolios.set(code,{...portfolios.get(code),status:'error',attemptedAt:new Date().toISOString(),error:e.message});}}}));
+ })().finally(()=>officialFlight=null);return officialFlight;
+}
 const due=record=>!record||Date.now()-Date.parse(record.attemptedAt||record.checkedAt||0)>(record.status==='error'?900000:3600000);
 let classCatalog;
 async function refreshPortfolios(){
  if(portfolioFlight)return portfolioFlight;
- portfolioFlight=(async()=>{const queue=codes.filter(code=>due(portfolios.get(code)));await Promise.all(Array.from({length:3},async()=>{
-  while(queue.length){const code=queue.shift();try{const record=await fetchPortfolio(code);portfolios.set(code,{...record,status:'ok'});}catch(e){portfolios.set(code,{...portfolios.get(code),status:'error',attemptedAt:new Date().toISOString(),error:e.message});}}
+ portfolioFlight=(async()=>{const queue=codes.filter(code=>!FIDELITY_FUNDS[code]&&due(portfolios.get(code)));await Promise.all(Array.from({length:3},async()=>{
+  while(queue.length){const code=queue.shift();try{const record=FIDELITY_FUNDS[code]?preventRegression(portfolios.get(code),await fetchOfficialPortfolio(code)):await fetchPortfolio(code);portfolios.set(code,{...record,status:'ok'});}catch(e){portfolios.set(code,{...portfolios.get(code),status:'error',attemptedAt:new Date().toISOString(),error:e.message});}}
  }));})().finally(()=>portfolioFlight=null);
  return portfolioFlight;
 }
@@ -36,6 +47,9 @@ async function refresh(){if(flight)return flight;flight=(async()=>{let queue=cod
 http.createServer(async(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://fidelity-sales-intelligence-tw.onrender.com');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');if(req.url==='/health'){res.end(JSON.stringify({ok:true,count:codes.length}));return;}
  if(req.url==='/api/portfolios'){
   try{if(!portfolios.size||[...portfolios.values()].some(due))await refreshPortfolios();res.end(JSON.stringify({records:Object.fromEntries(portfolios)}));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}return;
+ }
+ if(req.url==='/api/fidelity-portfolios'){
+  try{await refreshOfficial();res.end(JSON.stringify({records:Object.fromEntries(Object.keys(FIDELITY_FUNDS).map(code=>[code,portfolios.get(code)]))}));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}return;
  }
  if(req.url==='/api/classes'){
   try{if(!classCatalog||Date.now()-Date.parse(classCatalog.checkedAt)>3600000)classCatalog=await fetchClassCatalog();res.end(JSON.stringify(classCatalog));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}return;
