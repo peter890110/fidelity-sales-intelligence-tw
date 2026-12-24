@@ -1002,6 +1002,7 @@
   }
 
   function peerMetricCell(item, definition, note) {
+    if(item.metrics && item.metrics.availabilityNote && !hasMetric(item,definition.key)) return '<b class="dataUnavailable">來源暫時無法取得</b><small>' + escapeHtml(item.metrics.availabilityNote) + '</small>';
     if (hasMetric(item, definition.key)) {
       return '<b>' + definition.format(item.metrics[definition.key]) + '</b><small>' + note + '</small>';
     }
@@ -1078,7 +1079,7 @@
       '<g class="radarGrid"><polygon points="' + radarPoints([1,1,1,1,1],116) + '"></polygon><polygon points="' + radarPoints([.67,.67,.67,.67,.67],116) + '"></polygon><polygon points="' + radarPoints([.34,.34,.34,.34,.34],116) + '"></polygon>' + axisLines + '</g>' +
       '<polygon class="fidelityShape" points="' + radarPoints(fidelityValues,116) + '"></polygon><polygon class="peerShape" points="' + radarPoints(peerValues,116) + '"></polygon>' + dots(fidelityValues,"fidelityDot") + dots(peerValues,"peerDot") + '</svg>' + labels + '</div>' +
       '<p class="radarReading"><b>讀圖：</b>配息軸採 0%–10% 絕對刻度，因此 0% 位於正中心，0.02% 只比中心多出極小距離；其餘四項採同類基金池 Z-score 標準化，50 代表同類平均，並收斂在 30–70。五個指標都是數值越高越外；風險與費用通常越低較佳，配息率較高也不等於總報酬較佳。這是比較指數，不是基金評分。</p>' +
-      '<div class="metricMatrix"><div class="metricRow metricHead"><div>原始指標</div><strong>' + cleanName(fund.name) + '</strong><strong>' + peer.name + '</strong></div>' + rows + '<p>績效口徑：MoneyDJ「單筆申購（原幣）」；績效資料日：' + fund.metrics.asOf + '、' + peer.metrics.asOf + '；風險／Sharpe 同取該績效頁：' + fund.metrics.riskDate + '、' + peer.metrics.riskDate + '。配息採各級別最近紀錄；費用率採 MoneyDJ 揭露的最高管理年費。</p></div>';
+      '<div class="metricMatrix"><div class="metricRow metricHead"><div>原始指標</div><strong>' + cleanName(fund.name) + '</strong><strong>' + peer.name + '</strong></div>' + rows + '<p>績效口徑：' + escapeHtml(fund.metrics.basisLabel || 'MoneyDJ 單筆申購（原幣）') + '／' + escapeHtml(peer.metrics.basisLabel || 'MoneyDJ 單筆申購（原幣）') + '；績效資料日：' + fund.metrics.asOf + '、' + peer.metrics.asOf + '；風險／Sharpe 資料日：' + fund.metrics.riskDate + '、' + peer.metrics.riskDate + '。配息採各級別最近紀錄；費用率採 MoneyDJ 揭露的最高管理年費。</p></div>';
   }
 
   function escapeHtml(value) {
@@ -1198,7 +1199,7 @@
     return '<div class="page">' + title("COMPETITOR INTELLIGENCE", "競品決策室", "先確認可比性，再談績效；沒有同日口徑，就不下勝負結論。") +
       '<div class="compareAnchors"><a href="#comparison">比較總覽</a><a href="#metrics">五項指標</a><a href="#allocations">產業地區</a><a href="#holdings">前五持股</a><a href="#universe">同類基金</a><a href="#sources">資料來源</a></div>' +
       '<div class="selectors"><label>富達核心基金<select id="fundSelect">' + fundOptions + '</select></label><b>VS</b><label>競品基金<select id="peerSelect">' + peerOptions + '</select></label></div>' +
-      '<section id="comparison" class="compareLead"><div><small>' + peer.type + '</small><h2>' + cleanName(fund.name) + '<br><span>對比 ' + peer.name + '</span></h2><div class="classMatch"><div><small>富達級別</small><b>' + fund.classBasis + '</b></div><i>＝</i><div><small>競品級別</small><b>' + peer.classBasis + '</b></div></div><p>' + peer.note + '</p><button data-copy="' + escapeHtml(opening) + '">複製顧問式開場</button></div><div class="verified"><small>基金資料</small><b>' + pct(fund.y1) + '</b><span>近一年｜單筆原幣 · ' + fund.perfDate + '</span><b>' + fund.nav + '</b><span>最新淨值 · ' + fund.navDate + '</span></div></section>' +
+      '<section id="comparison" class="compareLead"><div><small>' + peer.type + '</small><h2>' + cleanName(fund.name) + '<br><span>對比 ' + peer.name + '</span></h2><div class="classMatch"><div><small>富達級別</small><b>' + fund.classBasis + '</b></div><i>＝</i><div><small>競品級別</small><b>' + peer.classBasis + '</b></div></div><p>' + peer.note + '</p><button data-copy="' + escapeHtml(opening) + '">複製顧問式開場</button></div><div class="verified"><small>基金資料｜' + escapeHtml(fund.metrics.basisLabel || '原幣累積報酬') + '</small><b>' + pct(fund.y1) + '</b><span>近一年｜單筆原幣 · ' + fund.perfDate + '</span><b>' + fund.nav + '</b><span>最新淨值 · ' + fund.navDate + '</span></div></section>' +
       '<div class="keyData"><div><small>基金級別</small><b>' + fund.share + '</b><span>' + fund.asset + '</span></div><div><small>近一年｜單筆原幣</small><b>' + pct(fund.y1) + '</b><span>' + fund.perfDate + '</span></div><div><small>近三年｜單筆原幣</small><b>' + pct(fund.y3) + '</b><span>' + fund.perfDate + '</span></div><div><small>風險等級</small><b>' + fund.risk + '</b><span>數字越高風險越高</span></div><div><small>最新淨值</small><b>' + fund.nav + '</b><span>' + fund.navDate + '</span></div></div>' +
       '<div id="metrics" class="compareGrid"><section class="card radarCard"><div class="cardHead"><div><small>FIVE-METRIC RADAR</small><h2>五指標同類比較</h2></div><span>原始數字｜非主觀評分</span></div>' + radarChart(fund, peer) + '<p class="method">雷達圖只做同類池相對位置視覺化，不是星等，也不代表投資建議。風險採年化標準差；費用率採最高經理費；累積級別無配息紀錄時列 0.00%。</p></section>' +
       '<section id="sources" class="card evidence"><small>SOURCE AUDIT</small><h2>證據與口徑</h2><dl><div><dt>同級別檢查</dt><dd>' + fund.classBasis + '<small>對比 ' + peer.classBasis + '</small></dd></div><div><dt>富達淨值</dt><dd>' + fund.nav + '<small>' + fund.navDate + '</small></dd></div><div><dt>富達績效</dt><dd>1Y ' + pct(fund.y1) + ' / 3Y ' + pct(fund.y3) + '<small>績效 ' + fund.perfDate + ' · 風險 ' + fund.metrics.riskDate + '</small></dd></div><div><dt>競品五指標</dt><dd>' + peerMetricEvidence + '</dd></div></dl><div class="sourceAuditGrid">' + sourceAuditGroup("FIDELITY",fund.name,fund.metrics) + sourceAuditGroup("PEER",peer.name,peer.metrics) + '</div></section></div>' + allocationComparison(fund, peer) +
@@ -1325,7 +1326,7 @@
       return '<tr><td><b>' + f.name + '</b><small>' + f.share + '</small>' + classCatalogFor(f) + '</td><td>' + f.asset + '<small>' + f.theme + '</small></td><td><span>' + f.risk + '</span></td><td class="green">' + pct(f.y1) + '<small>' + f.perfDate + '</small></td><td class="green">' + pct(f.y3) + '<small>' + f.perfDate + '</small></td><td><b>' + f.nav + '</b><small>' + f.navDate + '</small></td><td><a href="' + f.source + '" target="_blank" rel="noopener noreferrer">核對 ↗</a><button data-fund="' + f.id + '" title="另開比較頁">比較 ↗</button></td></tr>';
     }).join("");
     return '<div class="page">' + title("FUND LIBRARY", "基金資料庫", "") +
-      '<label class="search">搜尋<input id="librarySearch" value="' + escapeHtml(state.query) + '" placeholder="基金、類型或策略…"></label><div class="table"><table><thead><tr><th>基金／級別</th><th>類型</th><th>風險</th><th>近一年累計</th><th>近三年累計</th><th>最新淨值</th><th>來源</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="footnote">境外基金資料來源：富達台灣基金總覽；台灣成長基金最新淨值來源：MoneyDJ。績效統一採 MoneyDJ「單筆申購（原幣）」列之累積報酬；資料日依各級別最新頁面顯示，過去績效不代表未來。</p></div>';
+      '<label class="search">搜尋<input id="librarySearch" value="' + escapeHtml(state.query) + '" placeholder="基金、類型或策略…"></label><div class="table"><table><thead><tr><th>基金／級別</th><th>類型</th><th>風險</th><th>近一年累計</th><th>近三年累計</th><th>最新淨值</th><th>來源</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="footnote">資料來源為富達官網與 MoneyDJ，依各欄位資料日呈現；MoneyDJ 無法取得時，富達使用官網月末累積報酬及另列日期的最新淨值，未取得的風險不補值。</p></div>';
   }
 
   function classCatalogFor(fund) {
@@ -1371,13 +1372,13 @@
     var rows = '' +
       row('核心配置', function (target) { return onePagerAllocation(target); }) +
       row('成立日期', function (target) { return '<b>' + escapeHtml(target.metrics.inception || "—") + '</b>'; }) +
-      row('累積報酬率', function (target) { return '<div class="opMetrics"><span>6M <b>' + onePagerValue(target.metrics.y6m, "%") + '</b></span><span>1Y <b>' + onePagerValue(target.metrics.y1, "%") + '</b></span><span>2Y <b>' + onePagerValue(target.metrics.y2, "%") + '</b></span></div><small>原幣單筆申購｜' + escapeHtml(target.metrics.asOf || "待更新") + '</small>'; }) +
+      row('累積報酬率', function (target) { return '<div class="opMetrics"><span>6M <b>' + onePagerValue(target.metrics.y6m, "%") + '</b></span><span>1Y <b>' + onePagerValue(target.metrics.y1, "%") + '</b></span><span>2Y <b>' + onePagerValue(target.metrics.y2, "%") + '</b></span></div><small>' + escapeHtml(target.metrics.basisLabel || '原幣單筆申購') + '｜' + escapeHtml(target.metrics.asOf || "待更新") + '</small>'; }) +
       row('一年風險', function (target) { return '<div class="opMetrics"><span>年化波動 <b>' + onePagerValue(target.metrics.risk, "%") + '</b></span><span>Sharpe <b>' + onePagerValue(target.metrics.sharpe, "") + '</b></span></div><small>' + escapeHtml(target.metrics.riskDate || target.metrics.asOf || "待更新") + '</small>'; }) +
       row('前五大持股／部位', onePagerHoldings) +
       row('策略特色', function (target) { return '<p>' + escapeHtml(target.note || fund.role) + '</p>'; }) +
       row('資料來源', function (target) { var portfolio=allocationFor(target); return '<a class="opSource" href="' + escapeHtml(target.metrics.perfSource || target.source) + '" target="_blank" rel="noopener noreferrer">績效／級別 ↗</a>' + (portfolio ? '<br><a class="opSource" href="' + escapeHtml(portfolio.source) + '" target="_blank" rel="noopener noreferrer">' + (portfolio.sourceType==='fidelity-official'?'富達官網投資組合':'投資組合') + ' ↗</a>' : ''); });
     return '<div class="page onePagerPage">' + title("ONE-PAGE COMPETITIVE REVIEW", "一頁式分析", "把同級別基金的配置、成立日、績效、風險與持股收在同一張可核對的比較表。") +
-      '<section class="opToolbar"><label>選擇富達基金<select id="onePagerFund">' + fundOptions + '</select></label><div><b>績效資料：' + liveStatus.funds + '</b><small>MoneyDJ 資料日 ' + escapeHtml(fund.metrics.asOf || auditDate) + '</small></div><button id="printOnePager">列印／存成 PDF</button></section>' +
+      '<section class="opToolbar"><label>選擇富達基金<select id="onePagerFund">' + fundOptions + '</select></label><div><b>績效資料：' + liveStatus.funds + '</b><small>績效資料日 ' + escapeHtml(fund.metrics.asOf || auditDate) + '</small></div><button id="printOnePager">列印／存成 PDF</button></section>' +
       '<section class="opIntro"><small>COMPETITOR LANDSCAPE</small><h2>' + escapeHtml(cleanName(fund.name)) + '競品分析</h2><p>' + escapeHtml(fund.role) + '，競品僅選擇公開級別中幣別、累積／配息型態與策略範圍可比較者。</p></section>' +
       '<div class="opTableWrap" tabindex="0" aria-label="可水平捲動的基金競品比較表"><table class="opTable"><thead>' + header + '</thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="opFootnote">資料依各基金公開頁面最新可得日期顯示，頁面每五分鐘重新查核績效、淨值與風險，回到分頁亦重新查核，若來源頁無資料則保留破折號而不推估。</p></div>';
@@ -1553,7 +1554,7 @@
     try {
       var response = await fetch('https://fidelity-fund-data-live.onrender.com/api/funds', {cache:'no-store',signal:AbortSignal.timeout(150000)});
       if (!response.ok) throw new Error('HTTP '+response.status);
-      var payload = await response.json(), ok = 0, failed = 0;
+      var payload = await response.json(), ok = 0, failed = 0, officialMonthly = 0;
       function update(target) {
         var code = target.metrics && target.metrics.code, record = payload.records[code];
         if(!target.navUnit && typeof target.nav === 'string') target.navUnit = target.nav.replace(/^[\d,.\s-]+/, '').trim();
@@ -1564,6 +1565,7 @@
           target.nav = '未取得最新淨值'; target.navDate = '未取得最新資料';
           ['y6m','y1','y2','y3','risk','sharpe'].forEach(function(key){target.metrics[key]=null;});
           target.metrics.asOf = target.metrics.riskDate = '未取得最新資料';
+          target.metrics.availabilityNote = '來源更新未完成，不顯示舊快照';
           return;
         }
         var m = target.metrics;
@@ -1574,11 +1576,15 @@
         m.riskDate = record.riskDate || '來源未提供日期';
         if (record.inception) m.inception = record.inception;
         m.perfSource = record.source; m.navSource = record.source;
+        m.basisLabel = record.basisLabel || 'MoneyDJ 單筆申購（原幣）';
+        m.sourceType = record.sourceType || 'moneydj';
+        m.availabilityNote = record.sourceType === 'fidelity-official-monthly' ? '官網未提供同期間風險資料' : '';
+        if(record.sourceType === 'fidelity-official-monthly') officialMonthly++;
         target.y1 = record.y1; target.y3 = record.y3; target.perfDate = record.asOf;
         if (typeof target.nav === 'string' && typeof record.nav === 'number') {
           var unit = target.navUnit || target.nav.replace(/^[\d,.\s-]+/, '').trim();
           target.nav = record.nav.toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})+' '+unit;
-          target.navDate = record.asOf;
+          target.navDate = record.navDate || record.asOf;
         }
         ok++;
       }
@@ -1587,7 +1593,7 @@
       if(!ok) throw Error('No verified fund records');
       var firstVerifiedRender = !fundDataReady;
       fundDataReady = true;
-      liveStatus.funds = (failed ? '部分資料未取得，未顯示舊數值' : '來源已查核') + '｜查核 ' + checkedTime(payload.checkedAt);
+      liveStatus.funds = (failed ? '部分資料未取得，未顯示舊數值' : '來源已查核') + (officialMonthly ? '｜含官網月末績效，淨值依最新日期' : '') + '｜查核 ' + checkedTime(payload.checkedAt);
       renderWithoutLosingInput();
       if(firstVerifiedRender && state.page === 'compare' && window.location.hash) {
         var anchor = document.getElementById(window.location.hash.slice(1));

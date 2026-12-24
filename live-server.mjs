@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import {fetchPortfolio} from './portfolio-source.mjs';
-import {FIDELITY_FUNDS,fetchOfficialPortfolio,preventRegression} from './fidelity-source.mjs';
+import {FIDELITY_FUNDS,fetchOfficialPortfolio,preventRegression,fetchOfficialFundRecord} from './fidelity-source.mjs';
 import {fetchClassCatalog} from './share-classes.mjs';
 import {getMoneyDj} from './moneydj-client.mjs';
 const app=await fs.readFile(new URL('./app-clean1204.js',import.meta.url),'utf8');
@@ -43,7 +43,7 @@ function parseRisk(html){const rs=rows(html);const header=rs.find(r=>r.includes(
 function parseBasic(html){const rs=rows(html);const row=rs.find(r=>r[0]==='成立日期');const expenseRow=rs.find(r=>r[0]==='最高經理費(%)');return {inception:row&&/^\d{4}\/\d{2}\/\d{2}$/.test(row[1])?row[1]:null,expense:expenseRow?num(expenseRow[1]):null};}
 const get=getMoneyDj;
 async function fetchFund(code){const domestic=code.startsWith('AC');const base='https://www.moneydj.com/funddj/yp/';const url=`${base}${domestic?'yp012000':'yp012001'}.djhtm?a=${code}`;const [performance,risk,basic]=await Promise.all([get(url),get(`${base}wb07.djhtm?a=${code}`),get(`${base}${domestic?'yp011000':'yp011001'}.djhtm?a=${code}`)]);const data=parse(performance);const riskData=parseRisk(risk);let riskDate=null;if(riskData.riskDate){const year=Number(data.asOf.slice(0,4));riskDate=year+'/'+riskData.riskDate;if(riskDate>data.asOf)riskDate=(year-1)+'/'+riskData.riskDate;}return {...data,...riskData,...parseBasic(basic),riskDate,source:url,checkedAt:new Date().toISOString()};}
-async function refresh(){if(flight)return flight;flight=(async()=>{let queue=codes.filter(code=>due(cache.get(code)));await Promise.all(Array.from({length:3},async()=>{while(queue.length){const code=queue.shift();try{const data=await fetchFund(code);const old=cache.get(code);if(old&&data.asOf<old.asOf)throw Error('Source date regressed');cache.set(code,{...data,status:'ok'});}catch(e){cache.set(code,{...cache.get(code),status:'error',attemptedAt:new Date().toISOString(),error:e.message});}}}));})().finally(()=>flight=null);return flight;}
+async function refresh(){if(flight)return flight;flight=(async()=>{let queue=codes.filter(code=>due(cache.get(code)));await Promise.all(Array.from({length:3},async()=>{while(queue.length){const code=queue.shift();try{const data=await fetchFund(code);const old=cache.get(code);if(old&&data.asOf<old.asOf)throw Error('Source date regressed');cache.set(code,{...data,status:'ok'});}catch(e){if(FIDELITY_FUNDS[code]){try{const official=await fetchOfficialFundRecord(code);cache.set(code,{...official,secondarySourceError:e.message});continue;}catch(officialError){}}cache.set(code,{...cache.get(code),status:'error',attemptedAt:new Date().toISOString(),error:e.message});}}}));})().finally(()=>flight=null);return flight;}
 http.createServer(async(req,res)=>{res.setHeader('Access-Control-Allow-Origin','https://fidelity-sales-intelligence-tw.onrender.com');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');if(req.url==='/health'){res.end(JSON.stringify({ok:true,count:codes.length}));return;}
  if(req.url==='/api/portfolios'){
   try{if(!portfolios.size||[...portfolios.values()].some(due))await refreshPortfolios();res.end(JSON.stringify({records:Object.fromEntries(portfolios)}));}catch(e){res.writeHead(503).end(JSON.stringify({error:e.message}));}return;

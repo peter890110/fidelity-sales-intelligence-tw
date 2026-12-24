@@ -21,7 +21,7 @@ async function get(path){
 }
 let catalog, catalogAt=0, catalogFlight;
 async function getCatalog(){
- if(catalog&&Date.now()-catalogAt<3600000)return catalog;
+ if(catalog&&Date.now()-catalogAt<300000)return catalog;
  if(!catalogFlight)catalogFlight=get('/xapi/fundList').then(data=>{
   if(!Array.isArray(data)||!data.length)throw Error('Invalid Fidelity catalog');
   catalog=data;catalogAt=Date.now();return data;
@@ -75,4 +75,18 @@ export function preventRegression(previous,next){
   if(previous[dateKey]&&(!next[dateKey]||next[dateKey]<previous[dateKey]))throw Error('Official '+key+' disclosure date regressed');
  }
  return next;
+}
+// When the secondary daily-data source is unavailable, use only values the
+// official site actually publishes and keep NAV and performance dates separate.
+export async function fetchOfficialFundRecord(code){
+ const config=FIDELITY_FUNDS[code];if(!config)throw Error('Unknown Fidelity fund');
+ const list=await getCatalog();const fund=list.find(x=>x.shareclassFacets?.scId===config[0]);
+ if(!fund?.price?.nav?.priceDate)throw Error('Official NAV missing');
+ const p=fund.performance||{};
+ const num=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
+ return {status:'ok',sourceType:'fidelity-official-monthly',basisLabel:'富達官網月末原幣累積報酬',
+  asOf:p.returnDate,navDate:fund.price.nav.priceDate,nav:num(fund.price.nav.nav),
+  y6m:num(p.cumulativeReturnM6),y1:num(p.cumulativeReturnY1),y2:num(p.cumulativeReturnY2),y3:num(p.cumulativeReturnY3),
+  risk:null,sharpe:null,riskDate:null,inception:fund.shareclassFacets.shareClassLaunchDate,
+  source:'https://www.fidelity.com.tw/fund-and-service/fundui/funds/'+config[1]+'/performance',checkedAt:new Date().toISOString()};
 }

@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {FIDELITY_FUNDS,parseOfficialPortfolio,preventRegression} from './fidelity-source.mjs';
+test('official fallback never labels monthly performance with daily NAV date',async()=>{
+ const originalFetch=globalThis.fetch;
+ globalThis.fetch=async()=>({ok:true,json:async()=>[{shareclassFacets:{scId:'GGDA/G',shareClassLaunchDate:'2006/09/25'},price:{nav:{priceDate:'2026/12/23',nav:'21.59'}},performance:{returnDate:'2026/11/30',cumulativeReturnY1:'9.07708'}}]});
+ try{
+  const {fetchOfficialFundRecord}=await import('./fidelity-source.mjs?fallback-test');
+  const record=await fetchOfficialFundRecord('FTH13');
+  assert.equal(record.asOf,'2026/11/30');assert.equal(record.navDate,'2026/12/23');
+  assert.equal(record.risk,null);assert.equal(record.sharpe,null);assert.match(record.basisLabel,/月末/);
+ }finally{globalThis.fetch=originalFetch;}
+});
 const ctx={window:{FUND_ALLOCATION_DATA:{},FUND_HOLDINGS_DATA:{}}};
 vm.runInNewContext(fs.readFileSync(new URL('./official-portfolio-data.js',import.meta.url),'utf8'),ctx);
 const records=ctx.window.FIDELITY_OFFICIAL_PORTFOLIOS;
