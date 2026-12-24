@@ -18,7 +18,7 @@ async function refreshOfficial(){
   }catch(e){portfolios.set(code,{...portfolios.get(code),status:'error',attemptedAt:new Date().toISOString(),error:e.message});}}}));
  })().finally(()=>officialFlight=null);return officialFlight;
 }
-const due=record=>!record||Date.now()-Date.parse(record.attemptedAt||record.checkedAt||0)>(record.status==='error'?900000:3600000);
+const due=record=>!record||Date.now()-Date.parse(record.attemptedAt||record.checkedAt||0)>(record.status==='error'?60000:300000);
 let classCatalog;
 async function refreshPortfolios(){
  if(portfolioFlight)return portfolioFlight;

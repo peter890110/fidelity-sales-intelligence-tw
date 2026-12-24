@@ -226,7 +226,14 @@
   funds.forEach(simplifyClassLabel);
   Object.keys(peers).forEach(function (group) { peers[group].forEach(simplifyClassLabel); });
   applyMoneyDjPerformanceAudit();
-  var liveStatus = {funds:"更新中",portfolios:"更新中"};
+  var liveStatus = {funds:"更新中",portfolios:"更新中",official:"官網查核中"};
+  var fundDataReady = false;
+  var fundRefreshInFlight = null;
+  var lastResumeRefresh = 0;
+  function checkedTime(value) {
+    var date = new Date(value);
+    return isNaN(date.getTime()) ? '' : date.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+  }
   var market = {
     asOf:"2026/12/14",
     title:"全球股市承壓，2027 配置更重視獲利與融資風險",
@@ -1191,7 +1198,7 @@
     return '<div class="page">' + title("COMPETITOR INTELLIGENCE", "競品決策室", "先確認可比性，再談績效；沒有同日口徑，就不下勝負結論。") +
       '<div class="compareAnchors"><a href="#comparison">比較總覽</a><a href="#metrics">五項指標</a><a href="#allocations">產業地區</a><a href="#holdings">前五持股</a><a href="#universe">同類基金</a><a href="#sources">資料來源</a></div>' +
       '<div class="selectors"><label>富達核心基金<select id="fundSelect">' + fundOptions + '</select></label><b>VS</b><label>競品基金<select id="peerSelect">' + peerOptions + '</select></label></div>' +
-      '<section id="comparison" class="compareLead"><div><small>' + peer.type + '</small><h2>' + cleanName(fund.name) + '<br><span>對比 ' + peer.name + '</span></h2><div class="classMatch"><div><small>富達級別</small><b>' + fund.classBasis + '</b></div><i>＝</i><div><small>競品級別</small><b>' + peer.classBasis + '</b></div></div><p>' + peer.note + '</p><button data-copy="' + escapeHtml(opening) + '">複製顧問式開場</button></div><div class="verified"><small>FIDELITY VERIFIED</small><b>' + pct(fund.y1) + '</b><span>近一年｜單筆原幣 · ' + fund.perfDate + '</span><b>' + fund.nav + '</b><span>最新淨值 · ' + fund.navDate + '</span></div></section>' +
+      '<section id="comparison" class="compareLead"><div><small>' + peer.type + '</small><h2>' + cleanName(fund.name) + '<br><span>對比 ' + peer.name + '</span></h2><div class="classMatch"><div><small>富達級別</small><b>' + fund.classBasis + '</b></div><i>＝</i><div><small>競品級別</small><b>' + peer.classBasis + '</b></div></div><p>' + peer.note + '</p><button data-copy="' + escapeHtml(opening) + '">複製顧問式開場</button></div><div class="verified"><small>基金資料</small><b>' + pct(fund.y1) + '</b><span>近一年｜單筆原幣 · ' + fund.perfDate + '</span><b>' + fund.nav + '</b><span>最新淨值 · ' + fund.navDate + '</span></div></section>' +
       '<div class="keyData"><div><small>基金級別</small><b>' + fund.share + '</b><span>' + fund.asset + '</span></div><div><small>近一年｜單筆原幣</small><b>' + pct(fund.y1) + '</b><span>' + fund.perfDate + '</span></div><div><small>近三年｜單筆原幣</small><b>' + pct(fund.y3) + '</b><span>' + fund.perfDate + '</span></div><div><small>風險等級</small><b>' + fund.risk + '</b><span>數字越高風險越高</span></div><div><small>最新淨值</small><b>' + fund.nav + '</b><span>' + fund.navDate + '</span></div></div>' +
       '<div id="metrics" class="compareGrid"><section class="card radarCard"><div class="cardHead"><div><small>FIVE-METRIC RADAR</small><h2>五指標同類比較</h2></div><span>原始數字｜非主觀評分</span></div>' + radarChart(fund, peer) + '<p class="method">雷達圖只做同類池相對位置視覺化，不是星等，也不代表投資建議。風險採年化標準差；費用率採最高經理費；累積級別無配息紀錄時列 0.00%。</p></section>' +
       '<section id="sources" class="card evidence"><small>SOURCE AUDIT</small><h2>證據與口徑</h2><dl><div><dt>同級別檢查</dt><dd>' + fund.classBasis + '<small>對比 ' + peer.classBasis + '</small></dd></div><div><dt>富達淨值</dt><dd>' + fund.nav + '<small>' + fund.navDate + '</small></dd></div><div><dt>富達績效</dt><dd>1Y ' + pct(fund.y1) + ' / 3Y ' + pct(fund.y3) + '<small>績效 ' + fund.perfDate + ' · 風險 ' + fund.metrics.riskDate + '</small></dd></div><div><dt>競品五指標</dt><dd>' + peerMetricEvidence + '</dd></div></dl><div class="sourceAuditGrid">' + sourceAuditGroup("FIDELITY",fund.name,fund.metrics) + sourceAuditGroup("PEER",peer.name,peer.metrics) + '</div></section></div>' + allocationComparison(fund, peer) +
@@ -1373,10 +1380,11 @@
       '<section class="opToolbar"><label>選擇富達基金<select id="onePagerFund">' + fundOptions + '</select></label><div><b>績效資料：' + liveStatus.funds + '</b><small>MoneyDJ 資料日 ' + escapeHtml(fund.metrics.asOf || auditDate) + '</small></div><button id="printOnePager">列印／存成 PDF</button></section>' +
       '<section class="opIntro"><small>COMPETITOR LANDSCAPE</small><h2>' + escapeHtml(cleanName(fund.name)) + '競品分析</h2><p>' + escapeHtml(fund.role) + '，競品僅選擇公開級別中幣別、累積／配息型態與策略範圍可比較者。</p></section>' +
       '<div class="opTableWrap" tabindex="0" aria-label="可水平捲動的基金競品比較表"><table class="opTable"><thead>' + header + '</thead><tbody>' + rows + '</tbody></table></div>' +
-      '<p class="opFootnote">資料依各基金公開頁面最新可得日期顯示，MoneyDJ 即時服務每小時重新擷取績效、淨值、風險與成立日期，若來源頁無資料則保留破折號而不推估。</p></div>';
+      '<p class="opFootnote">資料依各基金公開頁面最新可得日期顯示，頁面每五分鐘重新查核績效、淨值與風險，回到分頁亦重新查核，若來源頁無資料則保留破折號而不推估。</p></div>';
   }
 
   function view() {
+    if(!fundDataReady) return '<section class="page"><div class="title"><div><small>DATA VERIFICATION</small><h1>正在取得最新基金資料</h1><p>' + escapeHtml(liveStatus.funds) + '</p><p>資料核對完成前，不顯示舊快照的績效或淨值。</p><button id="retryFreshData">重新查核</button></div></div></section>';
     if (state.page === "compare") return renderCompare();
     if (state.page === "script") return renderScript();
     if (state.page === "library") return renderLibrary();
@@ -1396,7 +1404,7 @@
     }).join("");
     document.getElementById("app").innerHTML =
       '<div class="app"><aside class="rail"><div class="brand"><img src="fidelity-international.svg" alt="Fidelity International"><div><small>SALES INTELLIGENCE</small><span>內部業務決策平台</span></div></div><nav>' + navigation + '</nav></aside>' +
-      '<main><header><span class="mobileBrand">Fidelity Sales Intelligence</span><span>INSTITUTIONAL SALES DESK</span><b>TAIWAN · 繁中</b></header><div class="dataRefreshStatus" role="status" aria-live="polite">績效資料：' + liveStatus.funds + '　｜　投資組合：' + liveStatus.portfolios + '</div>' + view() +
+      '<main><header><span class="mobileBrand">Fidelity Sales Intelligence</span><span>INSTITUTIONAL SALES DESK</span><b>TAIWAN · 繁中</b></header><div class="dataRefreshStatus" role="status" aria-live="polite">績效資料：' + liveStatus.funds + '　｜　投資組合：' + liveStatus.portfolios + '　｜　' + liveStatus.official + '</div>' + view() +
       '<footer>僅供內部業務參考，非基金排名或投資建議。基金有價格波動及本金損失風險；過去績效不代表未來。使用前請依最新公開說明書與法遵規範確認。</footer></main></div><div id="toast" class="toast" hidden>已複製到剪貼簿</div>';
     bind();
     syncCompareAnchors();
@@ -1537,13 +1545,27 @@
   window.addEventListener("hashchange", syncCompareAnchors);
 
   async function refreshLiveFunds() {
+    if(fundRefreshInFlight) return fundRefreshInFlight;
+    fundRefreshInFlight = updateLiveFunds().finally(function(){fundRefreshInFlight=null;});
+    return fundRefreshInFlight;
+  }
+  async function updateLiveFunds() {
     try {
       var response = await fetch('https://fidelity-fund-data-live.onrender.com/api/funds', {cache:'no-store',signal:AbortSignal.timeout(150000)});
       if (!response.ok) throw new Error('HTTP '+response.status);
       var payload = await response.json(), ok = 0, failed = 0;
       function update(target) {
         var code = target.metrics && target.metrics.code, record = payload.records[code];
-        if (!record || record.status !== 'ok' || !record.asOf) { failed++; return; }
+        if(!target.navUnit && typeof target.nav === 'string') target.navUnit = target.nav.replace(/^[\d,.\s-]+/, '').trim();
+        if (!record || record.status !== 'ok' || !record.asOf) {
+          failed++;
+          target.y1 = target.y3 = null;
+          target.perfDate = '未取得最新資料';
+          target.nav = '未取得最新淨值'; target.navDate = '未取得最新資料';
+          ['y6m','y1','y2','y3','risk','sharpe'].forEach(function(key){target.metrics[key]=null;});
+          target.metrics.asOf = target.metrics.riskDate = '未取得最新資料';
+          return;
+        }
         var m = target.metrics;
         m.asOf = record.asOf; m.y6m = record.y6m; m.y1 = record.y1; m.y2 = record.y2; m.y3 = record.y3;
         m.risk = typeof record.risk === 'number' ? record.risk : null;
@@ -1554,7 +1576,7 @@
         m.perfSource = record.source; m.navSource = record.source;
         target.y1 = record.y1; target.y3 = record.y3; target.perfDate = record.asOf;
         if (typeof target.nav === 'string' && typeof record.nav === 'number') {
-          var unit = target.nav.replace(/^[\d,.\s-]+/, '').trim();
+          var unit = target.navUnit || target.nav.replace(/^[\d,.\s-]+/, '').trim();
           target.nav = record.nav.toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})+' '+unit;
           target.navDate = record.asOf;
         }
@@ -1562,10 +1584,18 @@
       }
       funds.forEach(update);
       Object.keys(peers).forEach(function(group){peers[group].forEach(update);});
-      liveStatus.funds = failed ? '部分更新未完成，請依欄位日期核對' : '已核對來源';
+      if(!ok) throw Error('No verified fund records');
+      var firstVerifiedRender = !fundDataReady;
+      fundDataReady = true;
+      liveStatus.funds = (failed ? '部分資料未取得，未顯示舊數值' : '來源已查核') + '｜查核 ' + checkedTime(payload.checkedAt);
       renderWithoutLosingInput();
+      if(firstVerifiedRender && state.page === 'compare' && window.location.hash) {
+        var anchor = document.getElementById(window.location.hash.slice(1));
+        if(anchor) anchor.scrollIntoView();
+      }
     } catch(e) {
-      liveStatus.funds = '連線未完成，顯示前次資料';
+      fundDataReady = false;
+      liveStatus.funds = '最新資料暫時無法取得，請重試，不以舊快照代替';
       renderWithoutLosingInput();
     }
   }
@@ -1619,8 +1649,9 @@
         window.FUND_ALLOCATION_DATA[code] = record;
         window.FUND_HOLDINGS_DATA[code] = record;
       });
-      liveStatus.portfolios = failed ? '部分官網更新未完成，保留上次資料' : '富達官網已更新';
-    } catch(e) { liveStatus.portfolios = '官網連線未完成，保留上次資料'; }
+      var dates=Object.keys(payload.records).map(function(code){return payload.records[code].checkedAt;}).filter(Boolean).sort();
+      liveStatus.official = (failed ? '部分官網查核未完成' : '富達官網已查核') + (dates.length ? '｜查核 ' + checkedTime(dates[0]) : '');
+    } catch(e) { liveStatus.official = '官網連線未完成，配置日期依前次揭露'; }
     renderWithoutLosingInput();
   }
   async function refreshLiveClasses() {
@@ -1638,8 +1669,17 @@
   refreshLivePortfolios();
   refreshOfficialPortfolios();
   refreshLiveClasses();
-  window.setInterval(function(){ if (!document.hidden) { refreshLiveFunds(); refreshLivePortfolios(); } },3600000);
+  window.setInterval(function(){ if (!document.hidden) { refreshLiveFunds(); refreshLivePortfolios(); } },300000);
   window.setInterval(function(){ if (!document.hidden) refreshOfficialPortfolios(); },300000);
+  function refreshOnReturn() {
+    if(document.hidden || Date.now()-lastResumeRefresh<30000) return;
+    lastResumeRefresh=Date.now();
+    refreshLiveFunds(); refreshOfficialPortfolios(); refreshLivePortfolios();
+  }
+  window.addEventListener('focus',refreshOnReturn);
+  window.addEventListener('pageshow',function(event){if(event.persisted)refreshOnReturn();});
+  document.addEventListener('visibilitychange',refreshOnReturn);
+  document.addEventListener('click',function(event){if(event.target.closest('#retryFreshData'))refreshLiveFunds();});
   if (state.page === "compare" && window.location.hash) {
     window.requestAnimationFrame(function () {
       var target = document.getElementById(window.location.hash.slice(1));
